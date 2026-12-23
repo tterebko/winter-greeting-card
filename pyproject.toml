@@ -1,0 +1,44 @@
+[project]
+name = "animated-greeting-card"
+version = "1.0.0"
+description = "Customizable animated HTML5 greeting card for Christmas & New Year"
+readme = "README.md"
+requires-python = ">=3.11"
+
+[dependency-groups]
+dev = [
+  "pillow>=11.0.0",
+  "ruff>=0.17.8",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+target-version = "py312"
+line-length = 110
+include = ["scripts/**/*.py"]
+
+[tool.ruff.lint]
+select = [
+  "E",    # pycodestyle errors
+  "F",    # Pyflakes
+  "W",    # pycodestyle warnings
+  "I",    # isort import sorting
+  "UP",   # pyupgrade modern Python idioms
+  "B",    # flake8-bugbear common bugs
+  "SIM",  # flake8-simplify
+  "C4",   # flake8-comprehensions
+  "RUF",  # Ruff-native rules (including ambiguous Unicode detection)
+]
+
+[tool.ruff.lint.per-file-ignores]
+# `scripts/build_card.py` embeds the self-contained HTML5/JS greeting card template
+# with intentional localized UI strings (ru-ru, fr-fr, ch-ch, es-es) and long JS lines.
+"scripts/build_card.py" = ["E501", "RUF001"]
+# `build_foliage_scene.py` carries localized Russian manifest role labels for Botanical X-Ray metadata.
+"scripts/tools/build_foliage_scene.py" = ["RUF001"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"

@@ -1,0 +1,424 @@
+{
+  "spawn": [
+    779.6,
+    733.5
+  ],
+  "oy": 352.0,
+  "s_b": 0.7,
+  "bushes": [
+    {
+      "id": "bush_00",
+      "name": "fern2_back_left",
+      "href": "./data/images/plants-scene/bush_00_fern2_back_left.webp",
+      "x": -100.0,
+      "y": 602.3,
+      "w": 821,
+      "h": 506,
+      "tier": "back",
+      "root": [
+        310.5,
+        1088.1
+      ]
+    },
+    {
+      "id": "bush_01",
+      "name": "fern2_back_center",
+      "href": "./data/images/plants-scene/bush_01_fern2_back_center.webp",
+      "x": 845.0,
+      "y": 577.7,
+      "w": 871,
+      "h": 537,
+      "tier": "back",
+      "root": [
+        1280.5,
+        1093.2
+      ]
+    },
+    {
+      "id": "bush_02",
+      "name": "fern2_back_right",
+      "href": "./data/images/plants-scene/bush_02_fern2_back_right.webp",
+      "x": 1171.4,
+      "y": 595.1,
+      "w": 843,
+      "h": 520,
+      "tier": "back",
+      "root": [
+        1592.9,
+        1094.3
+      ]
+    },
+    {
+      "id": "bush_03",
+      "name": "hosta1-2_left",
+      "href": "./data/images/plants-scene/bush_03_hosta1-2_left.webp",
+      "x": -64.3,
+      "y": 666.6,
+      "w": 614,
+      "h": 486,
+      "tier": "mid",
+      "root": [
+        242.7,
+        1095.0
+      ]
+    },
+    {
+      "id": "bush_04",
+      "name": "hosta1-3_center_left",
+      "href": "./data/images/plants-scene/bush_04_hosta1-3_center_left.webp",
+      "x": 415.0,
+      "y": 674.9,
+      "w": 600,
+      "h": 466,
+      "tier": "mid",
+      "root": [
+        715.0,
+        1095.0
+      ]
+    },
+    {
+      "id": "bush_05",
+      "name": "hosta1-1_center_right",
+      "href": "./data/images/plants-scene/bush_05_hosta1-1_center_right.webp",
+      "x": 820.0,
+      "y": 724.6,
+      "w": 643,
+      "h": 392,
+      "tier": "mid",
+      "root": [
+        1141.5,
+        1095.0
+      ]
+    },
+    {
+      "id": "bush_06",
+      "name": "hosta1-2_right",
+      "href": "./data/images/plants-scene/bush_06_hosta1-2_right.webp",
+      "x": 1350.0,
+      "y": 663.0,
+      "w": 629,
+      "h": 496,
+      "tier": "mid",
+      "root": [
+        1664.5,
+        1095.0
+      ]
+    },
+    {
+      "id": "bush_07",
+      "name": "hosta1-1_front_left",
+      "href": "./data/images/plants-scene/bush_07_hosta1-1_front_left.webp",
+      "x": 245.0,
+      "y": 802.3,
+      "w": 543,
+      "h": 331,
+      "tier": "front",
+      "root": [
+        516.5,
+        1095.0
+      ]
+    },
+    {
+      "id": "bush_08",
+      "name": "fern2_front_center",
+      "href": "./data/images/plants-scene/bush_08_fern2_front_center.webp",
+      "x": 910.0,
+      "y": 706.9,
+      "w": 750,
+      "h": 462,
+      "tier": "front",
+      "root": [
+        1285.0,
+        1095.0
+      ]
+    },
+    {
+      "id": "bush_09",
+      "name": "hosta1-3_front_right",
+      "href": "./data/images/plants-scene/bush_09_hosta1-3_front_right.webp",
+      "x": 1100.0,
+      "y": 773.7,
+      "w": 557,
+      "h": 432,
+      "tier": "front",
+      "root": [
+        1378.5,
+        1095.0
+      ]
+    },
+    {
+      "id": "bush_10",
+      "name": "hosta1-1_front_center",
+      "href": "./data/images/plants-scene/bush_07_hosta1-1_front_left.webp",
+      "x": 615.0,
+      "y": 896.0,
+      "w": 435,
+      "h": 265,
+      "tier": "front",
+      "root": [
+        832.5,
+        1098.0
+      ]
+    }
+  ],
+  "heroes": [
+    {
+      "id": "hero_01_far_wing_frond",
+      "role": "Far wing (natural fern frond fern1-3)",
+      "href": "./data/images/plants-scene/hero_01_far_wing_frond.webp",
+      "x": 655,
+      "y": 444,
+      "w": 178,
+      "h": 456,
+      "tier": "back",
+      "root": [
+        776,
+        1084
+      ]
+    },
+    {
+      "id": "hero_04_tail_leaf",
+      "role": "Tail (natural fern frond fern1-8)",
+      "href": "./data/images/plants-scene/hero_04_tail_leaf.webp",
+      "x": 832,
+      "y": 742,
+      "w": 252,
+      "h": 315,
+      "tier": "mid",
+      "root": [
+        845,
+        1080
+      ]
+    },
+    {
+      "id": "hero_05_head_beak_leaf",
+      "role": "Head & beak (natural hosta leaf hosta2-8)",
+      "href": "./data/images/plants-scene/hero_05_head_beak_leaf.webp",
+      "x": 584,
+      "y": 643,
+      "w": 217,
+      "h": 230,
+      "tier": "mid",
+      "root": [
+        802,
+        1086
+      ]
+    },
+    {
+      "id": "hero_03_near_wing_leaf",
+      "role": "Near wing (natural hosta leaf hosta2-15)",
+      "href": "./data/images/plants-scene/hero_03_near_wing_leaf.webp",
+      "x": 759,
+      "y": 416,
+      "w": 310,
+      "h": 608,
+      "tier": "mid",
+      "root": [
+        814,
+        1088
+      ]
+    },
+    {
+      "id": "hero_06_chest_leaf",
+      "role": "Chest & breast (natural hosta leaf hosta2-9)",
+      "href": "./data/images/plants-scene/hero_06_chest_leaf.webp",
+      "x": 692,
+      "y": 690,
+      "w": 252,
+      "h": 344,
+      "tier": "front",
+      "root": [
+        952,
+        1088
+      ]
+    }
+  ],
+  "rims": {
+    "wing": [
+      [
+        751.6,
+        669.1
+      ],
+      [
+        769.8,
+        663.99
+      ],
+      [
+        784.64,
+        655.24
+      ],
+      [
+        805.64,
+        634.24
+      ],
+      [
+        832.1,
+        590.0
+      ],
+      [
+        844.7,
+        575.3
+      ],
+      [
+        913.72,
+        529.66
+      ],
+      [
+        940.74,
+        508.24
+      ],
+      [
+        978.54,
+        469.74
+      ],
+      [
+        1025.3,
+        415.0
+      ]
+    ],
+    "crown": [
+      [
+        751.6,
+        669.1
+      ],
+      [
+        729.2,
+        668.33
+      ],
+      [
+        687.2,
+        657.9
+      ],
+      [
+        671.1,
+        657.97
+      ],
+      [
+        654.3,
+        662.38
+      ],
+      [
+        642.4,
+        668.61
+      ],
+      [
+        633.16,
+        677.36
+      ],
+      [
+        622.45,
+        702.7
+      ],
+      [
+        608.1,
+        714.6
+      ],
+      [
+        596.2,
+        729.3
+      ]
+    ],
+    "chest": [
+      [
+        596.2,
+        729.3
+      ],
+      [
+        631.9,
+        723.7
+      ],
+      [
+        646.53,
+        725.87
+      ],
+      [
+        663.4,
+        731.96
+      ],
+      [
+        682.16,
+        744.84
+      ],
+      [
+        726.4,
+        794.33
+      ],
+      [
+        760.91,
+        820.09
+      ],
+      [
+        797.8,
+        835.49
+      ],
+      [
+        865.0,
+        852.71
+      ],
+      [
+        886.0,
+        864.4
+      ]
+    ],
+    "tail": [
+      [
+        806.2,
+        717.4
+      ],
+      [
+        833.5,
+        730.21
+      ],
+      [
+        857.44,
+        750.16
+      ],
+      [
+        925.27,
+        831.5
+      ],
+      [
+        953.2,
+        859.43
+      ],
+      [
+        984.91,
+        884.49
+      ],
+      [
+        1063.8,
+        935.1
+      ]
+    ],
+    "far_wing": [
+      [
+        698.4,
+        645.3
+      ],
+      [
+        693.29,
+        624.3
+      ],
+      [
+        686.64,
+        610.3
+      ],
+      [
+        660.81,
+        575.3
+      ],
+      [
+        652.41,
+        559.69
+      ],
+      [
+        644.57,
+        527.7
+      ],
+      [
+        641.7,
+        494.8
+      ]
+    ]
+  }
+}

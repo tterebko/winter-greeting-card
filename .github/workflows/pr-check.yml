@@ -1,0 +1,104 @@
+name: PR & Build Checks
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Conventional Title, Lint & Build Sync
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Conventional Commit PR Title
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+          title = os.environ.get("PR_TITLE", "").strip()
+          pattern = r"^(feat|fix|perf|style|refactor|docs|test|build|ci|chore|revert)(\([a-zA-Z0-9._/-]+\))?!?: .+"
+          if not re.match(pattern, title):
+              print(f"::error::PR title {title!r} must follow Conventional Commits (e.g. 'feat(neon): add warm glass rim').")
+              sys.exit(1)
+          print(f"PR title OK: {title}")
+          PY
+
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Astral uv & Python 3.12
+        uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install locked dev dependencies
+        run: uv sync --frozen
+
+      - name: Set up Node.js 22 (for Tailwind CSS build)
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Lint & format-check Python scripts with Ruff via uv
+        run: |
+          uv run ruff check scripts
+          uv run ruff format --check scripts
+
+      - name: Audit English-only code comments
+        run: |
+          uv run python - <<'PY'
+          import pathlib, re, sys
+          cyr = re.compile(r"[\u0400-\u04FF]")
+          targets = list(pathlib.Path("scripts").rglob("*.py")) + [
+              pathlib.Path("scripts/styles/panel.tailwind.css"),
+              pathlib.Path("tailwind.config.js"),
+          ]
+          bad = []
+          for p in targets:
+              if not p.exists():
+                  continue
+              for lineno, line in enumerate(p.read_text(encoding="utf-8").splitlines(), 1):
+                  s = line.strip()
+                  if s.startswith(("#", "//", "/*", "*", "<!--")) and cyr.search(s):
+                      bad.append((str(p), lineno, s))
+                  elif "//" in line and "http://" not in line and "https://" not in line and "file://" not in line:
+                      cp = line.split("//", 1)[1]
+                      if cyr.search(cp) and '"' not in cp and "'" not in cp:
+                          bad.append((str(p), lineno, s))
+          if bad:
+              for fn, ln, txt in bad:
+                  print(f"::error file={fn},line={ln}::Non-English code comment: {txt}")
+              sys.exit(1)
+          print("English-only comment audit passed.")
+          PY
+
+      - name: Verify generated HTML artifacts match scripts/build_card.py
+        run: |
+          uv run scripts/build_card.py
+          if ! git diff --exit-code index.html scripts/assets/compiled_tailwind.css; then
+            echo "::error::Generated HTML/CSS is out of sync with scripts/build_card.py. Run 'uv run scripts/build_card.py' and commit the updated files."
+            exit 1
+          fi
+
+      - name: Verify CI YY.Q.build_number version stamping
+        env:
+          CI_STAMP_VERSION: "1"
+        run: |
+          uv run scripts/build_card.py
+          python3 - <<'PY'
+          import pathlib, re, sys
+          html = pathlib.Path("index.html").read_text(encoding="utf-8")
+          m = re.search(r'id="val-help-version">([^<]+)</span>', html)
+          if not m or not re.match(r"^\d{2}\.[1-4]\.\d+$", m.group(1)):
+              print(f"::error::Expected YY.Q.<build_number> in Help block, got: {m.group(1) if m else None!r}")
+              sys.exit(1)
+          print(f"Verified CI version stamp: {m.group(1)}")
+          PY
+          git checkout -- index.html
