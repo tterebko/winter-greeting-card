@@ -51,7 +51,8 @@ html_template = r"""<!DOCTYPE html>
 <title>Animated Greeting Card — Botanical Bird &amp; Winter Neon</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Nunito:wght@700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Nunito:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all';window.__onNeonFontsLinkLoad&&window.__onNeonFontsLinkLoad()" />
+<noscript><link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700&family=Nunito:wght@700&display=swap" rel="stylesheet" /></noscript>
 <style id="tailwind-styles">
 __TAILWIND_CSS__
 </style>
@@ -2651,7 +2652,7 @@ function bakeNeonSignCanvas(rawText, mode) {
   const MAX_FONT_PX = 132;
   const MIN_FONT_PX = 50;
 
-  const NEON_FONT_TAIL = "'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif";
+  const NEON_FONT_TAIL = "ui-rounded, 'SF Pro Rounded', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC', 'Microsoft YaHei', system-ui, sans-serif";
   g.font = `600 100px 'Quicksand', 'Nunito', ${NEON_FONT_TAIL}`;
   const refMeas = measureNeonSegments(g, parts, 100);
   const fittedPx = Math.floor(100 * (MAX_CORE_TEXT_W / Math.max(1, refMeas.totalW)));
@@ -7124,6 +7125,13 @@ function syncUrlAndUi(updateHistory = true) {
   if (updateHistory) syncUrlParamsOnly();
 }
 
+window.__onNeonFontsLinkLoad = () => {
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(() => {
+      bakeNeonSignCanvas(currentText, currentMode);
+    }).catch(() => {});
+  }
+};
 if (document.fonts && document.fonts.ready) {
   registerTrackedAsset("fonts:quicksand", "Quicksand");
   document.fonts.ready.then(() => {
@@ -9347,7 +9355,7 @@ async function waitForAllAssetsReady() {
     });
   }
   if (document.fonts && document.fonts.ready) {
-    try { await document.fonts.ready; } catch (_) {}
+    try { await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 1500))]); } catch (_) {}
   }
   bakeNeonSignCanvas(currentText, currentMode);
 }
