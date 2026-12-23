@@ -8,6 +8,8 @@ Variegated hostas and woodland ferns sprout from below the frame, and an open-wi
 
 > **Privacy:** This card runs 100% statically in your browser with zero backend servers, no message storage, and no cookies, analytics, or tracking telemetry. Your greeting and settings exist exclusively inside the URL you share.
 
+https://github.com/user-attachments/assets/d5f6be01-757a-446e-8581-e010298348a3
+
 ---
 
 ## How to Use (`?text=` & `?card=`)
