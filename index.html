@@ -659,54 +659,87 @@ function computeSceneState(rawT, wallSec) {
   //   approaches smoothly from mid-screen (t=0.79) into Size 3 = perchScale on the closer Plane-3 right tree!
   //   Note: S_B7 = 0.46 matches bird07's local height 1:1 to bird06 (275 units), so 0.68 * mult gives the exact
   //   same on-screen perched size while locking talons at (1374.9, 690.3) across 1.00x..1.50x!
-  const FAR_FLIGHT_SCALE = 0.52;
+  const FAR_FLIGHT_SCALE = 0.44;
   const perchScale = 0.68 * finalBirdScaleMult;
   const perchX = 1374.90 - 5.0 * perchScale;
   const perchY = 690.30 - 135.3 * perchScale;
   const approachX = 1508.0 + 18.0 * (finalBirdScaleMult - 1.0);
   const approachY = 460.0 - 34.0 * (finalBirdScaleMult - 1.0);
 
-  if (t >= 0.54 && t < 0.675) {
-    const u = (t - 0.54) / 0.135;
-    const eu = easeInOutSine(u);
-    bx = lerp(spawnX, 92, eu);
-    by = lerp(spawnY, 355, easeOutCubic(u)) - Math.sin(u * Math.PI) * 52;
+  // Shared C1-continuous cubic Bezier control points for High Soaring Takeoff -> Broad Left Loop -> Rightward Sweep:
+  //   1) Bird lifts steeply up out of the foreground foliage at full 1.00 scale so it never shrinks next to the bushes
+  //   2) Once cleanly in the open upper sky, it recedes smoothly into depth across the high arch and wide left loop
+  //   3) Exits level into the rightward winter sweep right along the neon sign altitude (y ~ 346)
+  const evalCubicPt = (p0, p1, p2, p3, s) => {
+    const m = 1.0 - s;
+    const m2 = m * m, s2 = s * s;
+    return [
+      m2 * m * p0[0] + 3 * m2 * s * p1[0] + 3 * m * s2 * p2[0] + s2 * s * p3[0],
+      m2 * m * p0[1] + 3 * m2 * s * p1[1] + 3 * m * s2 * p2[1] + s2 * s * p3[1]
+    ];
+  };
+  const T_TAKEOFF_END = 0.675;
+  const T_TURN_END = 0.735;
+  const T_SWEEP_END = 0.875;
+  const P_T0 = [spawnX, spawnY];
+  const P_T1 = [775.0, 470.0];
+  const P_T2 = [490.0, 98.0];
+  const P_T3 = [175.0, 118.0];
+  // Exact C1 velocity match across t=0.675: (T_TURN_END - T_TAKEOFF_END)/(T_TAKEOFF_END - 0.54) = 0.060/0.135
+  const turnTanRatio = (T_TURN_END - T_TAKEOFF_END) / (T_TAKEOFF_END - 0.54);
+  const P_U0 = P_T3;
+  const P_U1 = [P_T3[0] + turnTanRatio * (P_T3[0] - P_T2[0]), P_T3[1] + turnTanRatio * (P_T3[1] - P_T2[1])];
+  const P_U2 = [18.0, 304.0];
+  const P_U3 = [210.0, 302.0];
+  // Exact C1 velocity match across t=0.735: (T_SWEEP_END - T_TURN_END)/(T_TURN_END - T_TAKEOFF_END) = 0.140/0.060
+  const sweepTanRatio = (T_SWEEP_END - T_TURN_END) / (T_TURN_END - T_TAKEOFF_END);
+  const P_S0 = P_U3;
+  const P_S1 = [P_U3[0] + sweepTanRatio * (P_U3[0] - P_U2[0]), P_U3[1] + sweepTanRatio * (P_U3[1] - P_U2[1])];
+  const P_S2 = [1120.0, 278.0];
+  const P_S3 = [approachX, approachY];
+
+  if (t >= 0.54 && t < T_TAKEOFF_END) {
+    const u = (t - 0.54) / (T_TAKEOFF_END - 0.54);
+    [bx, by] = evalCubicPt(P_T0, P_T1, P_T2, P_T3, u);
     dirScaleX = -1.0;
-    // Hold 1.00 through initial push-off beat, then recede smoothly into depth before the left-edge turn
-    uniScale = lerp(1.0, FAR_FLIGHT_SCALE, smoothstep(0.08, 0.98, u));
-    bodyRot = -10 * Math.sin(u * Math.PI);
+    // Stay full 1.00 scale while climbing clear above the bushes (t < 0.575), then recede smoothly in open sky through the turn
+    uniScale = lerp(1.0, FAR_FLIGHT_SCALE, smoothstep(0.575, 0.740, t));
+    // Proud upward climb nose-up (+14 deg) leveling smoothly toward the top-left arch crest (+2 deg)
+    bodyRot = lerp(14.0, 2.0, smoothstep(0.18, 1.0, u)) * Math.sin(clamp01(u / 0.14) * Math.PI * 0.5);
 
     const flap = Math.sin(u * Math.PI * 2 * 2.6);
     wingLeftFlapDeg = flap * 34;
     wingRightFlapDeg = -flap * 28;
     tailDeg = -flap * 9;
     legsDeg = -20 * smoothstep(0, 0.35, u);
-  } else if (t >= 0.675 && t < 0.72) {
-    const u = (t - 0.675) / 0.045;
-    const ang = u * Math.PI;
-    bx = 92 - Math.sin(ang) * 52 + u * 22;
-    by = 355 - Math.sin(ang) * 40 + u * 10;
-    const rawCos = -Math.cos(ang);
+  } else if (t >= T_TAKEOFF_END && t < T_TURN_END) {
+    const u = (t - T_TAKEOFF_END) / (T_TURN_END - T_TAKEOFF_END);
+    [bx, by] = evalCubicPt(P_U0, P_U1, P_U2, P_U3, u);
+    // Flip silhouette right at the geometric left apex of the descending loop (u ~ 0.49)
+    const turnPhase = u < 0.49 ? (0.5 * u / 0.49) : (0.5 + 0.5 * (u - 0.49) / 0.51);
+    const rawCos = -Math.cos(turnPhase * Math.PI);
     dirScaleX = Math.abs(rawCos) < 0.18 ? (rawCos < 0 ? -0.18 : 0.18) : rawCos;
-    // Subtle orbital depth dip at the apex of the far-left banking turn
-    uniScale = FAR_FLIGHT_SCALE - Math.sin(ang) * 0.015;
-    bodyRot = Math.sin(ang) * 16;
+    // Continue receding smoothly through the left banking loop into FAR_FLIGHT_SCALE
+    uniScale = lerp(1.0, FAR_FLIGHT_SCALE, smoothstep(0.575, 0.740, t));
+    // Smooth continuous banking tilt across the left loop (+2 deg -> 0 deg level without any flip jump)
+    bodyRot = lerp(2.0, 0.0, easeInOutSine(u));
 
-    const flap = Math.cos(u * Math.PI * 2);
-    wingLeftFlapDeg = flap * 28;
-    wingRightFlapDeg = -flap * 24;
+    const flap = Math.cos(u * Math.PI * 2 * 1.2);
+    wingLeftFlapDeg = flap * 26;
+    wingRightFlapDeg = -flap * 22;
+    tailDeg = -flap * 7;
     legsDeg = -20;
-  } else if (t >= 0.72 && t < 0.875) {
-    const u = (t - 0.72) / 0.155;
-    const eu = easeInOutSine(u);
-    bx = lerp(114, approachX, eu);
-    by = lerp(365, approachY, eu) - Math.sin(u * Math.PI) * 85;
+  } else if (t >= T_TURN_END && t < T_SWEEP_END) {
+    const u = (t - T_TURN_END) / (T_SWEEP_END - T_TURN_END);
+    [bx, by] = evalCubicPt(P_S0, P_S1, P_S2, P_S3, u);
     dirScaleX = 1.0;
-    // Cruise at compact Size 2 across left half of sky, then glide forward toward Size 3 from mid-screen (t=0.79)
-    uniScale = lerp(FAR_FLIGHT_SCALE, perchScale, smoothstep(0.790, 0.950, t));
-    bodyRot = Math.sin(u * Math.PI) * 9;
+    // Finish receding into FAR_FLIGHT_SCALE right at sweep entry, then glide forward toward perchScale from mid-screen (t=0.79)
+    const farFinish = lerp(1.0, FAR_FLIGHT_SCALE, smoothstep(0.575, 0.740, t));
+    uniScale = t < 0.790 ? farFinish : lerp(FAR_FLIGHT_SCALE, perchScale, smoothstep(0.790, 0.950, t));
+    // Level glide across the neon sign transitioning gently into rightward approach (+9 deg)
+    bodyRot = lerp(0.0, 9.0, easeInOutSine(u));
 
-    const flap = Math.sin(u * Math.PI * 2 * 3.1);
+    const flap = Math.sin(u * Math.PI * 2 * 3.0);
     wingLeftFlapDeg = flap * 33;
     wingRightFlapDeg = -flap * 27;
     tailDeg = -flap * 8;
@@ -1818,11 +1851,24 @@ function computeWipeRevealActT(xWorld, yWorld, wipeType) {
 
 function computeBirdPassActT(xWorld) {
   const approachX = 1508.0 + 18.0 * (finalBirdScaleMult - 1.0);
-  if (xWorld <= 114.0) return 0.72;
-  if (xWorld <= approachX) {
-    const frac = (xWorld - 114.0) / Math.max(1.0, approachX - 114.0);
-    const u = Math.acos(Math.max(-1.0, Math.min(1.0, 1.0 - 2.0 * frac))) / Math.PI;
-    return 0.72 + u * 0.155;
+  // Exact inverse of the C1 rightward sweep cubic Bezier x(u) over actT in [0.735, 0.875]
+  const x0 = 210.0;
+  const x1 = 210.0 + (0.140 / 0.060) * (210.0 - 18.0);
+  const x2 = 1120.0;
+  const x3 = approachX;
+  if (xWorld <= x0) {
+    // Letters near the far-left margin catch the wake right as the bird exits the high left loop
+    return 0.722 + clamp01((xWorld - 65.0) / Math.max(1.0, x0 - 65.0)) * 0.013;
+  }
+  if (xWorld <= x3) {
+    let lo = 0.0, hi = 1.0;
+    for (let i = 0; i < 14; i++) {
+      const mid = 0.5 * (lo + hi);
+      const m = 1.0 - mid;
+      const xMid = m * m * m * x0 + 3 * m * m * mid * x1 + 3 * m * mid * mid * x2 + mid * mid * mid * x3;
+      if (xMid < xWorld) lo = mid; else hi = mid;
+    }
+    return 0.735 + 0.5 * (lo + hi) * 0.140;
   }
   // Smooth gust continuation past approachX for very wide greetings reaching the right margin
   return 0.875 + Math.min(0.016, (xWorld - approachX) / 14000.0);
