@@ -3267,8 +3267,8 @@ function bakeRightPerchTreeNeon(treeMaskCanvas) {
     const out = makeOffscreen(w, h);
     const go = get2d(out);
 
-    const glowCol = isFlash ? "rgba(255, 190, 78, 0.72)" : "rgba(255, 194, 96, 0.54)";
-    const rimCol  = isFlash ? "rgba(255, 250, 232, 0.96)" : "rgba(255, 234, 186, 0.82)";
+    const glowCol = isFlash ? "rgba(255, 190, 78, 0.56)" : "rgba(255, 194, 96, 0.34)";
+    const rimCol  = isFlash ? "rgba(255, 250, 232, 0.92)" : "rgba(255, 234, 186, 0.72)";
 
     // Helper: paint a zone on a scratch buffer, apply optional gradient falloff, and composite onto `out`
     function paintZone(drawFn, maskFn, zoneAlpha) {
@@ -3305,12 +3305,12 @@ function bakeRightPerchTreeNeon(treeMaskCanvas) {
     paintZone(
       (gb) => {
         for (const seg of [boughSeg1, boughSeg2]) {
-          strokeEdgePath(gb, seg, topSnowOff, glowCol, isFlash ? 14.0 : 11.0, isFlash ? 7.5 : 5.5);
-          strokeEdgePath(gb, seg, topSnowOff, rimCol,  isFlash ?  3.4 :  2.6, 0.8);
+          strokeEdgePath(gb, seg, topSnowOff, glowCol, isFlash ? 7.5 : 5.2, isFlash ? 4.2 : 2.8);
+          strokeEdgePath(gb, seg, topSnowOff, rimCol,  isFlash ? 2.2 : 1.6, 0.6);
         }
         for (const seg of [twigMain, twigUp, shoot1, shoot2, midShoot, midSub]) {
-          strokeEdgePath(gb, seg, topSnowOff, glowCol, isFlash ? 7.5 : 5.8, isFlash ? 4.2 : 3.2);
-          strokeEdgePath(gb, seg, topSnowOff, rimCol,  isFlash ? 2.2 : 1.7, 0.6);
+          strokeEdgePath(gb, seg, topSnowOff, glowCol, isFlash ? 4.6 : 3.2, isFlash ? 2.6 : 1.8);
+          strokeEdgePath(gb, seg, topSnowOff, rimCol,  isFlash ? 1.6 : 1.1, 0.45);
         }
       },
       (gb) => {
@@ -3324,18 +3324,18 @@ function bakeRightPerchTreeNeon(treeMaskCanvas) {
         gb.fillStyle = gHoriz;
         gb.fillRect(1180, 390, 700, 370);
       },
-      isFlash ? 0.86 : 0.70
+      isFlash ? 0.78 : 0.56
     );
 
-    // 2) LEFT-FACING TRUNK BARK EDGE (facing directly left toward the neon sign, peaking around y = 310..420)
+    // 2) LEFT-FACING TRUNK BARK EDGE (crisp distant backlit rim facing the far neon sign)
     const trunkLow  = sampleCubic([1906, 960], [1895, 760], [1890, 520], [1896, 250], 64.0, 35.0, 0.22, 40);
     const trunkHigh = sampleCubic([1896, 260], [1900, 165], [1907,  75], [1916, -25], 35.0, 19.0, 0.04, 24);
     const leftBarkOff = (p) => [p.x + p.lnx * p.r, p.y + p.lny * p.r];
     paintZone(
       (gb) => {
         for (const seg of [trunkLow, trunkHigh]) {
-          strokeEdgePath(gb, seg, leftBarkOff, glowCol, isFlash ? 28.0 : 22.0, isFlash ? 13.0 : 9.5);
-          strokeEdgePath(gb, seg, leftBarkOff, rimCol,  isFlash ?  4.0 :  3.0, 1.0);
+          strokeEdgePath(gb, seg, leftBarkOff, glowCol, isFlash ? 13.0 : 9.0, isFlash ? 6.5 : 4.5);
+          strokeEdgePath(gb, seg, leftBarkOff, rimCol,  isFlash ?  2.6 : 1.8, 0.7);
         }
       },
       (gb) => {
@@ -3370,10 +3370,10 @@ function bakeRightPerchTreeNeon(treeMaskCanvas) {
         }
         gb.globalCompositeOperation = "source-over";
       },
-      isFlash ? 0.72 : 0.56
+      isFlash ? 0.62 : 0.42
     );
 
-    // 3) LOWER (UNDERSIDE) EDGES OF THE TWO UPPER BRANCHES (above the neon sign, catching gentle upward light!)
+    // 3) LOWER (UNDERSIDE) EDGES OF THE TWO UPPER BRANCHES (tight distant underside contour rim)
     const upMain1 = sampleCubic([1886, 228.0], [1822, 198.0], [1742, 146.0], [1652,  98.0], 13.2, 3.6, 0.25, 32);
     const upMain2 = sampleCubic([1654,  99.0], [1618,  80.0], [1580,  62.0], [1544,  42.0],  3.6, 0.85, 0.0, 18);
     const upTwig1 = sampleCubic([1788, 174.0], [1742, 175.0], [1692, 172.0], [1642, 162.0],  4.0, 0.82, 0.16, 18);
@@ -3385,12 +3385,12 @@ function bakeRightPerchTreeNeon(treeMaskCanvas) {
     paintZone(
       (gb) => {
         for (const seg of [upMain1, upMain2]) {
-          strokeEdgePath(gb, seg, undersideOff, glowCol, isFlash ? 11.0 : 8.5, isFlash ? 6.0 : 4.5);
-          strokeEdgePath(gb, seg, undersideOff, rimCol,  isFlash ?  2.8 : 2.1, 0.7);
+          strokeEdgePath(gb, seg, undersideOff, glowCol, isFlash ? 6.0 : 4.2, isFlash ? 3.2 : 2.2);
+          strokeEdgePath(gb, seg, undersideOff, rimCol,  isFlash ? 1.8 : 1.3, 0.5);
         }
         for (const seg of [upTwig1, upTwig2]) {
-          strokeEdgePath(gb, seg, undersideOff, glowCol, isFlash ? 6.8 : 5.2, isFlash ? 3.8 : 2.8);
-          strokeEdgePath(gb, seg, undersideOff, rimCol,  isFlash ? 2.0 : 1.5, 0.5);
+          strokeEdgePath(gb, seg, undersideOff, glowCol, isFlash ? 4.0 : 2.8, isFlash ? 2.2 : 1.5);
+          strokeEdgePath(gb, seg, undersideOff, rimCol,  isFlash ? 1.4 : 1.0, 0.4);
         }
       },
       (gb) => {
@@ -3409,14 +3409,14 @@ function bakeRightPerchTreeNeon(treeMaskCanvas) {
         gb.fillRect(1850, 10, 80, 250);
         gb.globalCompositeOperation = "source-over";
       },
-      isFlash ? 0.68 : 0.52
+      isFlash ? 0.56 : 0.38
     );
 
     // Highest corner branch (farther from the neon sign -> even subtler underside grazing highlight!)
     paintZone(
       (gb) => {
-        strokeEdgePath(gb, upHigh, undersideOff, glowCol, isFlash ? 8.5 : 6.5, isFlash ? 4.8 : 3.5);
-        strokeEdgePath(gb, upHigh, undersideOff, rimCol,  isFlash ? 2.2 : 1.7, 0.6);
+        strokeEdgePath(gb, upHigh, undersideOff, glowCol, isFlash ? 4.8 : 3.4, isFlash ? 2.6 : 1.8);
+        strokeEdgePath(gb, upHigh, undersideOff, rimCol,  isFlash ? 1.5 : 1.1, 0.45);
       },
       (gb) => {
         const gHi = gb.createLinearGradient(0, 130, 0, 0);
@@ -4404,17 +4404,17 @@ function bakeBirdBoneSprites(skinKey) {
       return layer;
     }
 
-    // 1) Steady warm neon grazing kiss (70% -> 100%): soft amber sheen + whisper-thin champagne rim
+    // 1) Steady distant backlit rim (70% -> 100%): tight contour light without a broad overhead softbox spill
     const steady = makeOffscreen(w, h);
     const gs = get2d(steady);
-    gs.drawImage(paintContourRibbon("rgba(255, 194, 98, 0.48)",  glowWidthLog, glowWidthLog * 0.85), 0, 0);
-    gs.drawImage(paintContourRibbon("rgba(255, 245, 216, 0.76)", rimWidthLog,  1.2), 0, 0);
+    gs.drawImage(paintContourRibbon("rgba(255, 194, 98, 0.26)",  glowWidthLog, glowWidthLog * 0.65), 0, 0);
+    gs.drawImage(paintContourRibbon("rgba(255, 245, 216, 0.78)", rimWidthLog,  0.8), 0, 0);
 
-    // 2) 120% cold-gas breakdown flash glint: wider golden bloom + crisp ivory specular ridge
+    // 2) 120% cold-gas breakdown flash glint: responsive golden edge + crisp ivory specular hairline
     const flash = makeOffscreen(w, h);
     const gf = get2d(flash);
-    gf.drawImage(paintContourRibbon("rgba(255, 182, 68, 0.60)",  glowWidthLog * 1.28, glowWidthLog * 1.05), 0, 0);
-    gf.drawImage(paintContourRibbon("rgba(255, 252, 242, 0.96)", rimWidthLog * 1.05,  0.9), 0, 0);
+    gf.drawImage(paintContourRibbon("rgba(255, 182, 68, 0.46)",  glowWidthLog * 1.25, glowWidthLog * 0.85), 0, 0);
+    gf.drawImage(paintContourRibbon("rgba(255, 252, 242, 0.94)", rimWidthLog * 1.05,  0.7), 0, 0);
 
     return {
       steady: { canvas: steady, ox: baseSp.ox, oy: baseSp.oy, wLog: baseSp.wLog, hLog: baseSp.hLog },
@@ -4609,60 +4609,47 @@ function bakeBirdBoneSprites(skinKey) {
       };
     }
 
-    // Warm overhead neon grazing rims & 120% ignition flash speculars on perched crown, beak, mantle, & wing shoulder
+    // Crisp distant backlit neon rim & ignition flash speculars on perched crown, beak, & upper dorsal spine
+    // (lateral folded-wing shoulder stays in shadow — distant backlighting behind the bird cannot reach it)
     PERCHED_BAKED_BONES.neon_crown = bakeBoneContourNeonPair(
       PERCHED_BAKED_BONES.head_cranium,
       "M -1.5 -125.0 C 17.0 -140.2, 48.0 -141.0, 68.2 -127.6",
-      9.2, 2.7,
+      4.2, 1.9,
       (gz) => {
-        const vg = gz.createLinearGradient(34, -142, 32, -110);
+        const vg = gz.createLinearGradient(34, -142, 32, -124);
         vg.addColorStop(0.00, "rgba(255,255,255,1.00)");
-        vg.addColorStop(0.60, "rgba(255,255,255,0.52)");
+        vg.addColorStop(0.55, "rgba(255,255,255,0.45)");
         vg.addColorStop(1.00, "rgba(255,255,255,0.00)");
         gz.fillStyle = vg;
-        gz.fillRect(-12, -148, 88, 45);
+        gz.fillRect(-12, -148, 88, 28);
       }
     );
 
     PERCHED_BAKED_BONES.neon_beak = bakeBoneContourNeonPair(
       PERCHED_BAKED_BONES.head_beak,
       "M 67.8 -127.8 C 88.0 -123.0, 106.5 -113.5, 119.5 -101.0",
-      7.8, 2.5,
+      3.8, 1.8,
       (gz) => {
-        const bg = gz.createLinearGradient(98, -125, 86, -102);
+        const bg = gz.createLinearGradient(98, -125, 91, -112);
         bg.addColorStop(0.00, "rgba(255,255,255,1.00)");
-        bg.addColorStop(0.58, "rgba(255,255,255,0.48)");
+        bg.addColorStop(0.55, "rgba(255,255,255,0.45)");
         bg.addColorStop(1.00, "rgba(255,255,255,0.00)");
         gz.fillStyle = bg;
-        gz.fillRect(60, -135, 68, 45);
+        gz.fillRect(60, -135, 68, 36);
       }
     );
 
     PERCHED_BAKED_BONES.neon_withers = bakeBoneContourNeonPair(
       PERCHED_BAKED_BONES.body,
       "M -26.8 -77.2 C -41.5 -64.5, -60.0 -44.0, -75.6 -17.4",
-      9.6, 2.7,
+      4.4, 1.9,
       (gz) => {
-        const rg = gz.createRadialGradient(-38, -68, 4, -48, -54, 52);
-        rg.addColorStop(0.00, "rgba(255,255,255,0.95)");
-        rg.addColorStop(0.55, "rgba(255,255,255,0.46)");
-        rg.addColorStop(1.00, "rgba(255,255,255,0.00)");
-        gz.fillStyle = rg;
-        gz.fillRect(-88, -90, 74, 80);
-      }
-    );
-
-    PERCHED_BAKED_BONES.neon_wing_shoulder = bakeBoneContourNeonPair(
-      PERCHED_BAKED_BONES.wing_left,
-      "M 7.5 -59.5 C -14.5 -58.8, -42.0 -41.0, -79.0 -12.8",
-      9.6, 2.8,
-      (gz) => {
-        const rg = gz.createRadialGradient(-12, -57, 4, -22, -46, 50);
+        const rg = gz.createRadialGradient(-34, -71, 2, -44, -60, 34);
         rg.addColorStop(0.00, "rgba(255,255,255,0.92)");
-        rg.addColorStop(0.56, "rgba(255,255,255,0.44)");
+        rg.addColorStop(0.55, "rgba(255,255,255,0.40)");
         rg.addColorStop(1.00, "rgba(255,255,255,0.00)");
         gz.fillStyle = rg;
-        gz.fillRect(-84, -70, 106, 66);
+        gz.fillRect(-88, -90, 74, 66);
       }
     );
   }
@@ -7680,16 +7667,16 @@ function drawBirdAndPerch(st, carrierSwayRad, wipeState, parDx = 0, parDy = 0) {
   const isDayLight = currentMode === "day";
   const neonSignSteadyRaw = 0.55 * st.neonHalo + 0.45 * st.neonCore;
   const neonSteadyRaw = st.colorFill * neonSignSteadyRaw;
-  const neonSteadyEnv = neonSteadyRaw * (isDayLight ? 0.11 : 0.56);
+  const neonSteadyEnv = neonSteadyRaw * (isDayLight ? 0.08 : 0.36);
   const neonFlashEnv  = st.colorFill * (
     isDayLight
-      ? (st.neonBloom * 0.18)
-      : (st.neonBloom * 0.68 + neonSteadyRaw * 0.15)
+      ? (st.neonBloom * 0.14)
+      : (st.neonBloom * 0.64 + neonSteadyRaw * 0.04)
   );
-  const treeSteadyEnv = neonSignSteadyRaw * (isDayLight ? 0.10 : 0.50);
+  const treeSteadyEnv = neonSignSteadyRaw * (isDayLight ? 0.07 : 0.32);
   const treeFlashEnv  = isDayLight
-    ? (st.neonBloom * 0.16)
-    : (st.neonBloom * 0.62 + neonSignSteadyRaw * 0.14);
+    ? (st.neonBloom * 0.13)
+    : (st.neonBloom * 0.56 + neonSignSteadyRaw * 0.04);
 
   if (wipeState.active && (wipeState.full || wipeState.maxXAtPerch >= 1195)) {
     ctx.save();
@@ -7931,7 +7918,7 @@ function drawBirdAndPerch(st, carrierSwayRad, wipeState, parDx = 0, parDy = 0) {
         g.stroke(PERCHED_OPEN_SPINE_PATH);
         g.restore();
       }
-      blitNeonRimPair(PERCHED_BAKED_BONES.neon_withers, 0.92);
+      blitNeonRimPair(PERCHED_BAKED_BONES.neon_withers, 0.78);
 
       // 4) Proud upright head with 2.5D downward nods, viewer gaze turns, & crown/beak neon rims
       {
@@ -8004,7 +7991,6 @@ function drawBirdAndPerch(st, carrierSwayRad, wipeState, parDx = 0, parDy = 0) {
         const dVeinW = perchedVeinW * lerp(1.42, 1.0, dUnfold);
         const dVeinOp = perchedVeinOp * lerp(0.60, 1.0, dUnfold);
         strokeFinalOutlinePart(g, "wing_left", dVeinW, dVeinOp, PERCHED_OUTLINE_PATHS);
-        blitNeonRimPair(PERCHED_BAKED_BONES.neon_wing_shoulder, 0.90);
         g.restore();
       }
     };
