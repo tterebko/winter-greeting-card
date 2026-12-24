@@ -8179,6 +8179,16 @@ function drawBirdAndPerch(st, carrierSwayRad, wipeState, parDx = 0, parDy = 0) {
       ctx.scale(sx, sy);
       renderPerchedForegroundInLocal(ctx);
       ctx.restore();
+      if (!birdBehindTree) {
+        // Occlude the hanging folded wingtip behind the snowy perch bough (to the right of both front feet!)
+        ctx.save();
+        const wingClipX = parDx + st.bx + 75.0 * st.uniScale;
+        ctx.beginPath();
+        ctx.rect(wingClipX, -200, 2400 - wingClipX, 1480);
+        ctx.clip();
+        drawRightPerchTree();
+        ctx.restore();
+      }
     }
   }
   if (birdBehindTree) drawRightPerchTree();
