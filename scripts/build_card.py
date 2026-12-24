@@ -614,10 +614,10 @@ function computeSceneState(rawT, wallSec) {
   } else if (t >= 0.54 && t < 0.72) {
     phaseName = tr.ph5;
     stageLabel = tr.stgFlyLeft;
-  } else if (t >= 0.72 && t < 0.875) {
+  } else if (t >= 0.72 && t < 0.852) {
     phaseName = tr.ph6;
     stageLabel = tr.stgFlyRight;
-  } else if (t >= 0.875 && t < 0.98) {
+  } else if (t >= 0.852 && t < 0.996) {
     phaseName = tr.ph7Land;
     stageLabel = tr.stgFoldWings;
   } else if (sec < 15.21) {
@@ -696,13 +696,13 @@ function computeSceneState(rawT, wallSec) {
   const perchScale = 0.68 * finalBirdScaleMult;
   const perchX = 1374.90 - 5.0 * perchScale;
   const perchY = 690.30 - 135.3 * perchScale;
-  const approachX = 1508.0 + 18.0 * (finalBirdScaleMult - 1.0);
-  const approachY = 460.0 - 34.0 * (finalBirdScaleMult - 1.0);
+  const approachX = 1480.0 + 18.0 * (finalBirdScaleMult - 1.0);
+  const approachY = 330.0 - 15.0 * (finalBirdScaleMult - 1.0);
 
   // Shared C1-continuous cubic Bezier control points for High Soaring Takeoff -> Broad Left Loop -> Rightward Sweep:
   //   1) Bird lifts steeply up out of the foreground foliage at full 1.00 scale so it never shrinks next to the bushes
   //   2) Once cleanly in the open upper sky, it recedes smoothly into depth across the high arch and wide left loop
-  //   3) Exits level into the rightward winter sweep right along the neon sign altitude (y ~ 346)
+  //   3) Exits level into the rightward winter sweep right along the neon sign altitude (y ~ 302)
   const evalCubicPt = (p0, p1, p2, p3, s) => {
     const m = 1.0 - s;
     const m2 = m * m, s2 = s * s;
@@ -713,7 +713,11 @@ function computeSceneState(rawT, wallSec) {
   };
   const T_TAKEOFF_END = 0.675;
   const T_TURN_END = 0.735;
-  const T_SWEEP_END = 0.875;
+  const T_SWEEP_END = 0.852;
+  const T_LAND_END = 0.980;
+  const T_FOLD_START = 0.978;
+  const T_FOLD_FLIP = 0.988;
+  const T_FOLD_END = 0.996;
   const P_T0 = [spawnX, spawnY];
   const P_T1 = [775.0, 470.0];
   const P_T2 = [490.0, 98.0];
@@ -724,12 +728,28 @@ function computeSceneState(rawT, wallSec) {
   const P_U1 = [P_T3[0] + turnTanRatio * (P_T3[0] - P_T2[0]), P_T3[1] + turnTanRatio * (P_T3[1] - P_T2[1])];
   const P_U2 = [18.0, 304.0];
   const P_U3 = [210.0, 302.0];
-  // Exact C1 velocity match across t=0.735: (T_SWEEP_END - T_TURN_END)/(T_TURN_END - T_TAKEOFF_END) = 0.140/0.060
+  // Exact C1 velocity match across t=0.735: (T_SWEEP_END - T_TURN_END)/(T_TURN_END - T_TAKEOFF_END) = 0.117/0.060
   const sweepTanRatio = (T_SWEEP_END - T_TURN_END) / (T_TURN_END - T_TAKEOFF_END);
   const P_S0 = P_U3;
   const P_S1 = [P_U3[0] + sweepTanRatio * (P_U3[0] - P_U2[0]), P_U3[1] + sweepTanRatio * (P_U3[1] - P_U2[1])];
-  const P_S2 = [1120.0, 278.0];
+  const P_S2 = [1100.0, 302.0];
   const P_S3 = [approachX, approachY];
+  const applyTouchdownWingFold = (tNow) => {
+    const foldS = easeInOutSine(clamp01((tNow - T_FOLD_START) / (T_FOLD_END - T_FOLD_START)));
+    wingLiftDeg = 90.0 * (1.0 - foldS);
+    wingRightFlapDeg = 20.0 * (1.0 - foldS);
+    if (tNow < T_FOLD_FLIP) {
+      perchedOpenWings = true;
+      const p1 = clamp01((tNow - T_FOLD_START) / (T_FOLD_FLIP - T_FOLD_START));
+      wingFold = 1.0 - Math.cos(p1 * Math.PI * 0.5);
+      dorsalUnfold = 0.0;
+    } else {
+      perchedOpenWings = false;
+      wingFold = 1.0;
+      const p2 = clamp01((tNow - T_FOLD_FLIP) / (T_FOLD_END - T_FOLD_FLIP));
+      dorsalUnfold = Math.sin(p2 * Math.PI * 0.5);
+    }
+  };
 
   if (t >= 0.54 && t < T_TAKEOFF_END) {
     const u = (t - 0.54) / (T_TAKEOFF_END - 0.54);
@@ -768,105 +788,177 @@ function computeSceneState(rawT, wallSec) {
     dirScaleX = 1.0;
     // Finish receding into FAR_FLIGHT_SCALE right at sweep entry, then glide forward toward perchScale from mid-screen (t=0.79)
     const farFinish = lerp(1.0, FAR_FLIGHT_SCALE, smoothstep(0.575, 0.740, t));
-    uniScale = t < 0.790 ? farFinish : lerp(FAR_FLIGHT_SCALE, perchScale, smoothstep(0.790, 0.950, t));
-    // Level glide across the neon sign transitioning gently into rightward approach (+9 deg)
-    bodyRot = lerp(0.0, 9.0, easeInOutSine(u));
+    uniScale = t < 0.790 ? farFinish : lerp(FAR_FLIGHT_SCALE, perchScale, smoothstep(0.790, 0.970, t));
+    // Level glide across the neon sign entering the clockwise right landing loop horizontally (0 deg -> +3 deg)
+    bodyRot = Math.sin(u * Math.PI) * 3.0;
 
-    const flap = Math.sin(u * Math.PI * 2 * 3.0);
+    const flap = Math.sin(u * Math.PI * 2 * 2.8);
     wingLeftFlapDeg = flap * 33;
     wingRightFlapDeg = -flap * 27;
     tailDeg = -flap * 8;
     legsDeg = -20;
-  } else if (t >= 0.875 && t < 0.98) {
-    const u = (t - 0.875) / 0.105;
-    const turnU = clamp01(u / 0.46);
-    const turnAng = turnU * Math.PI;
-    const rawCos = Math.cos(turnAng);
-    dirScaleX = u >= 0.46 ? -1.0 : (Math.abs(rawCos) < 0.16 ? (rawCos > 0 ? 0.16 : -0.16) : rawCos);
+  } else if (t >= T_SWEEP_END && t < T_LAND_END) {
+    // Variant C — Extended cinematic swoop + hover-deceleration + crisp braking double-beat on branch:
+    //   1) Traces the eye-locked C1-smooth clockwise loop (E_A + E_B) so bird06 -> bird07 handoff at u=U_SWAP
+    //      preserves exact 0.0 px head/eye continuity and exact C1 entry velocity.
+    //   2) Diving belly (u=0.34..0.62): sleek forward pitch (-18 deg) with half-tucked wings (fold=0.25, lift=42 deg)
+    //      building speed behind the branch before the dramatic upward flare.
+    //   3) Upward flare (u=0.62..0.92): pronounced easeOutCubic slow-in deceleration + subtle vertical float-pause
+    //      above the snowy perch paired with two quick air-brake wing pulses (42 -> 95 -> 64 -> 92 deg, pitch -> +8 deg).
+    //   4) Touchdown fold (t=0.978..0.996): snappy 0.26s wing fold onto the back, leaving 0.76s hush before ignition.
+    const u = (t - T_SWEEP_END) / (T_LAND_END - T_SWEEP_END);
+    const U_SWAP = 0.34;
+    const U_FLARE = 0.62;
+    const U_HOVER = 0.92;
+    const EYE6_X = 120.7, EYE6_Y = -40.8;
+    const EYE7_X = 42.1,  EYE7_Y = -118.2;
 
-    const descendU = easeInOutSine(u);
-    bx = lerp(approachX, perchX, descendU) + Math.sin(turnAng) * 32 * (1 - u);
-    by = lerp(approachY, perchY, easeInOutSine(clamp01((u - 0.10) / 0.90))) - Math.sin(turnU * Math.PI) * 24;
-    // C1-continuous continuation of the mid-screen depth approach, locking at perchScale right at landing flare!
-    uniScale = lerp(FAR_FLIGHT_SCALE, perchScale, smoothstep(0.790, 0.950, t));
+    const scAtSweepEnd = lerp(FAR_FLIGHT_SCALE, perchScale, smoothstep(0.790, 0.970, T_SWEEP_END));
+    const eyeStart = [approachX + EYE6_X * scAtSweepEnd, approachY + EYE6_Y * scAtSweepEnd];
+    const eyeEnd   = [perchX - EYE7_X * perchScale, perchY + EYE7_Y * perchScale];
 
-    if (u < 0.23) {
-      // First half of 180-deg turn (facing right -> edge-on): pure solid bird06
+    const E_A0 = eyeStart;
+    const E_A1 = [eyeStart[0] + 165.0, eyeStart[1] + 6.0];
+    const E_A2 = [1795.0, eyeStart[1] + 56.0];
+    const E_A3 = [1776.0, 444.0];
+    const rBA = (1.0 - U_SWAP) / U_SWAP;
+    const E_B0 = E_A3;
+    const E_B1 = [E_A3[0] + rBA * (E_A3[0] - E_A2[0]), E_A3[1] + rBA * (E_A3[1] - E_A2[1])];
+    const E_B2 = [eyeEnd[0] + 150.0, eyeEnd[1] + 62.0];
+    const E_B3 = eyeEnd;
+
+    let eyeX, eyeY;
+    if (u < U_SWAP) {
+      [eyeX, eyeY] = evalCubicPt(E_A0, E_A1, E_A2, E_A3, u / U_SWAP);
+    } else {
+      const segU = (u - U_SWAP) / (1.0 - U_SWAP);
+      const SEG_FLARE = (U_FLARE - U_SWAP) / (1.0 - U_SWAP);
+      const S_FLARE = 0.60;
+      const FLARE_LIN = 0.10;
+      const V_FLARE = ((1.0 - S_FLARE) / (1.0 - SEG_FLARE)) * (3.0 * (1.0 - FLARE_LIN) + FLARE_LIN);
+      let sB;
+      if (segU <= SEG_FLARE) {
+        // C1 Hermite from unit entry slope into fast diving belly behind the branch
+        const s = segU / SEG_FLARE;
+        const s2 = s * s, s3 = s2 * s;
+        sB = (s3 - 2 * s2 + s) * SEG_FLARE + (-2 * s3 + 3 * s2) * S_FLARE + (s3 - s2) * (V_FLARE * SEG_FLARE);
+      } else {
+        // Pronounced easeOutCubic slow-in deceleration during the upward swoop onto the perch
+        const w = (segU - SEG_FLARE) / (1.0 - SEG_FLARE);
+        sB = S_FLARE + (1.0 - S_FLARE) * ((1.0 - FLARE_LIN) * easeOutCubic(w) + FLARE_LIN * w);
+      }
+      [eyeX, eyeY] = evalCubicPt(E_B0, E_B1, E_B2, E_B3, sB);
+      // Subtle vertical float-pause right above the snowy branch before talons settle gently onto the snow
+      if (u > 0.65 && u < 1.0) {
+        const hu = (u - 0.65) / 0.35;
+        const hoverBell = (Math.pow(hu, 4.5) * Math.pow(1.0 - hu, 1.8)) / 0.022943;
+        eyeY -= 14.5 * hoverBell;
+      }
+    }
+
+    // Align horizontal silhouette turn cleanly through edge-on right at u=U_SWAP (outermost right apex of the loop)
+    const turnPhase = u < U_SWAP
+      ? (0.5 * u / U_SWAP)
+      : (0.5 + 0.5 * clamp01((u - U_SWAP) / 0.24));
+    const rawCos = Math.cos(turnPhase * Math.PI);
+    dirScaleX = u >= (U_SWAP + 0.24) ? -1.0 : (Math.abs(rawCos) < 0.16 ? (rawCos > 0 ? 0.16 : -0.16) : rawCos);
+
+    // Smooth depth approach across the wider rightward loop, locking at perchScale right before touchdown
+    uniScale = lerp(FAR_FLIGHT_SCALE, perchScale, smoothstep(0.790, 0.970, t));
+
+    if (u < U_SWAP) {
+      // Segment A (facing right -> edge-on at right apex): pure solid bird06 curving smoothly clockwise down behind tree twigs
       perchMorph = 0.0;
       perchedOpenWings = false;
-      const flutter = Math.sin(u * Math.PI * 2 * 2.0);
+      const flutter = Math.sin(u * Math.PI * 2 * 1.6);
       wingLeftFlapDeg = flutter * 24;
       wingRightFlapDeg = -flutter * 20;
       wingFold = 0.0;
-      bodyRot = -Math.sin(turnAng) * 10;
+      bodyRot = lerp(0.0, 10.0, easeInOutSine(u / U_SWAP));
       legsDeg = -18;
       tailDeg = -flutter * 6;
       headDeg = 3;
       viewerTurn = 0.0;
     } else {
-      // Second half of 180-deg turn & braking descent onto branch (facing left):
-      //   Torso, head, eye, beak, tail, and legs are ALREADY solid bird07 from the edge-on flip (u=0.23),
-      //   moving strictly forward-and-down along one monotonic curve with ZERO double-head or backward jump!
+      // Segment B (sleek tucked dive behind branch -> braking double-beat flare & hover-settle onto perch): solid bird07
       perchMorph = 1.0;
-      const U_CREST = 0.41;
-      const U_FLIP = 0.72;
-      const U_SETTLE = 0.97;
 
-      // Single C1-smooth monotonic wing elevation curve above the +134.7 deg dorsal spine:
-      //   1) Braking upstroke crest (u = 0.23..0.41): rises smoothly from +72 deg to +88 deg (underside open)
-      //   2) Continuous pronating fold (u = 0.41..0.97): lowers strictly monotonically +88 deg -> 0 deg onto back,
-      //      slicing edge-on through the camera plane at u=0.72 (+35.7 deg above spine) from underside to dorsal side!
-      if (u < U_CREST) {
-        const upU = clamp01((u - 0.23) / (U_CREST - 0.23));
-        const upSin = Math.sin(upU * Math.PI * 0.5);
-        wingLiftDeg = lerp(72.0, 88.0, upSin);
-        wingRightFlapDeg = lerp(-5.0, 16.0, upSin);
-      } else {
-        const foldS = easeInOutSine(clamp01((u - U_CREST) / (U_SETTLE - U_CREST)));
-        wingLiftDeg = 88.0 * (1.0 - foldS);
-        wingRightFlapDeg = 16.0 * (1.0 - foldS);
-      }
-
-      if (u < U_FLIP) {
+      if (t < T_FOLD_START) {
         perchedOpenWings = true;
-        const p1 = u <= U_CREST ? 0.0 : clamp01((u - U_CREST) / (U_FLIP - U_CREST));
-        // Cosine foreshortening slices swiftly into edge-on at u=U_FLIP without lingering
-        wingFold = 1.0 - Math.cos(p1 * Math.PI * 0.5);
         dorsalUnfold = 0.0;
+        // Half-tucked wings during fast diving belly (u=0.34..0.62), opening wide as upward braking flare begins
+        wingFold = 0.25 * (1.0 - smoothstep(0.58, 0.68, u));
+        if (u <= U_FLARE) {
+          wingLiftDeg = 42.0;
+        } else if (u < U_HOVER) {
+          // Two quick, responsive air-brake wing pulses (42 -> 95 -> 64 -> 92 deg) visibly killing forward speed
+          const fU = (u - U_FLARE) / (U_HOVER - U_FLARE);
+          if (fU < 0.34) {
+            wingLiftDeg = lerp(42.0, 95.0, easeInOutSine(fU / 0.34));
+          } else if (fU < 0.64) {
+            wingLiftDeg = lerp(95.0, 64.0, easeInOutSine((fU - 0.34) / 0.30));
+          } else {
+            wingLiftDeg = lerp(64.0, 92.0, easeInOutSine((fU - 0.64) / 0.36));
+          }
+        } else {
+          // Poised hover-brake right above the snowy perch until talons make contact at T_FOLD_START
+          const uFoldStart = (T_FOLD_START - T_SWEEP_END) / (T_LAND_END - T_SWEEP_END);
+          const settleU = clamp01((u - U_HOVER) / Math.max(0.001, uFoldStart - U_HOVER));
+          wingLiftDeg = lerp(92.0, 90.0, smoothstep(0.0, 1.0, settleU));
+        }
+        wingRightFlapDeg = lerp(-14.0, 20.0, clamp01((wingLiftDeg - 42.0) / 48.0));
       } else {
-        perchedOpenWings = false;
-        wingFold = 1.0;
-        const p2 = clamp01((u - U_FLIP) / (0.95 - U_FLIP));
-        // Matched sine expansion widens outer dorsal wing smoothly out of edge-on as it lays onto the spine
-        dorsalUnfold = Math.sin(p2 * Math.PI * 0.5);
+        applyTouchdownWingFold(t);
       }
 
-      // Forward-tilted glide (-12 deg) pitching gently into a +4 deg braking flare and settling to 0 deg upright!
-      bodyRot = -12.0 * (1.0 - smoothstep(0.23, 0.68, u)) + 4.2 * Math.sin(clamp01((u - 0.48) / 0.52) * Math.PI);
-      legsDeg = -20.0 * (1.0 - smoothstep(0.34, 0.92, u));
-      tailDeg = lerp(-6.0, 0.0, smoothstep(0.30, 0.95, u));
-      headDeg = lerp(-4.0, 2.0, smoothstep(0.30, 0.95, u));
-      viewerTurn = smoothstep(0.72, 1.0, u) * 0.35;
+      // Sleek forward dive pitch (-18 deg) -> proud upright air-brake flare (+8 deg) -> level 0 deg at touchdown
+      const diveToFlare = smoothstep(0.58, 0.84, u);
+      const flareToPerch = smoothstep(0.88, 1.00, u);
+      bodyRot = lerp(lerp(-18.0, 8.0, diveToFlare), 0.0, flareToPerch);
+      // Talons stay tucked in the fast dive, then reach eagerly forward during the hover flare to grip the snowy bough
+      legsDeg = lerp(-20.0, 0.0, smoothstep(0.56, 0.96, u)) + 9.0 * Math.sin(clamp01((u - 0.66) / 0.34) * Math.PI);
+      tailDeg = lerp(-10.0, 0.0, smoothstep(0.58, 0.98, u)) + 6.0 * Math.sin(clamp01((u - 0.62) / 0.38) * Math.PI);
+      headDeg = lerp(-4.0, 2.0, smoothstep(0.56, 0.96, u));
+      viewerTurn = smoothstep(0.84, 1.0, u) * 0.25;
     }
-  } else if (t >= 0.98) {
+
+    // Exact inverse rotation from world (eyeX, eyeY) to local rig origin (bx, by) -> 0.0 px jump across bird06/bird07 swap!
+    const lx = perchMorph < 0.5 ? EYE6_X : EYE7_X;
+    const ly = perchMorph < 0.5 ? EYE6_Y : EYE7_Y;
+    const rad = bodyRot * (Math.PI / 180);
+    const cosR = Math.cos(rad), sinR = Math.sin(rad);
+    bx = eyeX - (cosR * dirScaleX * lx - sinR * ly) * uniScale;
+    by = eyeY - (sinR * dirScaleX * lx + cosR * ly) * uniScale;
+  } else if (t >= T_LAND_END) {
     // Seated right inside the Golden Spiral inner curl & lower-right third, feet locked to branch across 1.00x..1.50x!
     bx = perchX;
     by = perchY;
     dirScaleX = -1.0;
     uniScale = perchScale;
-    wingFold = 1.0;
-    dorsalUnfold = 1.0;
     perchMorph = 1.0;
     legsDeg = 0.0;
-
-    const gz = computePerchedGaze(wallSec);
-    headDeg = gz.nodDeg;
-    viewerTurn = gz.viewerTurn;
     bodyRot = 0.0;
-    tailDeg = Math.sin(wallSec * 1.3) * 1.4;
-    const settleDt = (t - 0.98) * 55;
-    wingLiftDeg = Math.max(0.0, Math.exp(-3.4 * settleDt) * Math.sin(7.5 * settleDt) * 1.2);
     wingLeftFlapDeg = 0.0;
+
+    // Complete the crisp 0.26s wing fold onto the back right on the snowy perch (t=0.978..0.996)
+    const gz = computePerchedGaze(wallSec);
+    if (t < T_FOLD_END) {
+      applyTouchdownWingFold(t);
+      const foldP = clamp01((t - T_LAND_END) / (T_FOLD_END - T_LAND_END));
+      headDeg = lerp(2.0, gz.nodDeg, foldP);
+      viewerTurn = lerp(0.25, gz.viewerTurn, foldP);
+      tailDeg = Math.sin(wallSec * 1.3) * 1.4 * foldP;
+    } else {
+      perchedOpenWings = false;
+      wingFold = 1.0;
+      dorsalUnfold = 1.0;
+      headDeg = gz.nodDeg;
+      viewerTurn = gz.viewerTurn;
+      tailDeg = Math.sin(wallSec * 1.3) * 1.4;
+      // Use real elapsed seconds since fold completion so settle bounce decays cleanly to exact 0.0 deg!
+      const settleSec = Math.max(0.0, wallSec - T_FOLD_END * ACT_DURATION_SEC);
+      wingLiftDeg = settleSec < 0.35 ? Math.max(0.0, Math.exp(-14.0 * settleSec) * Math.sin(24.0 * settleSec) * 1.0) : 0.0;
+    }
   }
 
   // Winter transition progress wu in [0..1]: starts AFTER bird begins flying right (t=0.732, bird already at x~160)
@@ -1883,11 +1975,11 @@ function computeWipeRevealActT(xWorld, yWorld, wipeType) {
 }
 
 function computeBirdPassActT(xWorld) {
-  const approachX = 1508.0 + 18.0 * (finalBirdScaleMult - 1.0);
-  // Exact inverse of the C1 rightward sweep cubic Bezier x(u) over actT in [0.735, 0.875]
+  const approachX = 1480.0 + 18.0 * (finalBirdScaleMult - 1.0);
+  // Exact inverse of the C1 rightward sweep cubic Bezier x(u) over actT in [0.735, 0.852]
   const x0 = 210.0;
-  const x1 = 210.0 + (0.140 / 0.060) * (210.0 - 18.0);
-  const x2 = 1120.0;
+  const x1 = 210.0 + (0.117 / 0.060) * (210.0 - 18.0);
+  const x2 = 1100.0;
   const x3 = approachX;
   if (xWorld <= x0) {
     // Letters near the far-left margin catch the wake right as the bird exits the high left loop
@@ -1901,10 +1993,10 @@ function computeBirdPassActT(xWorld) {
       const xMid = m * m * m * x0 + 3 * m * m * mid * x1 + 3 * m * mid * mid * x2 + mid * mid * mid * x3;
       if (xMid < xWorld) lo = mid; else hi = mid;
     }
-    return 0.735 + 0.5 * (lo + hi) * 0.140;
+    return 0.735 + 0.5 * (lo + hi) * 0.117;
   }
   // Smooth gust continuation past approachX for very wide greetings reaching the right margin
-  return 0.875 + Math.min(0.016, (xWorld - approachX) / 14000.0);
+  return 0.852 + Math.min(0.016, (xWorld - approachX) / 14000.0);
 }
 
 function syncNeonSnowCapTimings(force = false) {
@@ -6492,9 +6584,10 @@ const WING_FLAP_BEATS = [
   { t: 0.697 * (ACT_DURATION_SEC / DURATION_SEC), gain: 0.78, rate: 1.06 }, // Left bank turnaround
   { t: 0.729 * (ACT_DURATION_SEC / DURATION_SEC), gain: 0.88, rate: 1.00 }, // Winter sweep 1
   { t: 0.778 * (ACT_DURATION_SEC / DURATION_SEC), gain: 0.92, rate: 1.01 }, // Center stage sweep 2
-  { t: 0.828 * (ACT_DURATION_SEC / DURATION_SEC), gain: 0.84, rate: 1.03 }, // Approach right 3
-  { t: 0.885 * (ACT_DURATION_SEC / DURATION_SEC), gain: 0.64, rate: 1.10 }, // Landing brake flutter 1
-  { t: 0.922 * (ACT_DURATION_SEC / DURATION_SEC), gain: 0.42, rate: 1.14 }  // Soft settle flutter 2
+  { t: 0.824 * (ACT_DURATION_SEC / DURATION_SEC), gain: 0.84, rate: 1.03 }, // Approach right 3
+  { t: 0.876 * (ACT_DURATION_SEC / DURATION_SEC), gain: 0.58, rate: 1.08 }, // Right-loop curve
+  { t: 0.938 * (ACT_DURATION_SEC / DURATION_SEC), gain: 0.68, rate: 1.12 }, // Air-brake pulse 1
+  { t: 0.962 * (ACT_DURATION_SEC / DURATION_SEC), gain: 0.46, rate: 1.16 }  // Hover-brake pulse 2
 ];
 const NEON_IGNITE_T = 15.21 / DURATION_SEC; // Exact start of 2-blink neon starter
 const NEON_IGNITE_END_T = (15.21 + 1.38) / DURATION_SEC;
@@ -7725,11 +7818,20 @@ function drawBirdAndPerch(st, carrierSwayRad, wipeState, parDx = 0, parDy = 0) {
   }
 
   if (hasBird && usePerchedRig && BUNDLE.perched) {
+    // Behind-branch pass: perched tail + rear hallux talons sit naturally behind the snowy perch bough!
+    const [tpx, tpy] = BUNDLE.perched.pivots.tail;
     const [lpx, lpy] = BUNDLE.perched.pivots.legs_back;
     ctx.save();
     ctx.translate(parDx + st.bx, parDy + st.by);
     ctx.rotate(bodyRad);
     ctx.scale(sx, sy);
+    ctx.save();
+    ctx.translate(tpx, tpy);
+    ctx.rotate(st.tailDeg * (Math.PI / 180));
+    ctx.translate(-tpx, -tpy);
+    blitBonePart(ctx, "tail", st.colorFill, PERCHED_BAKED_BONES);
+    strokeFinalOutlinePart(ctx, "tail", perchedVeinW, perchedVeinOp, PERCHED_OUTLINE_PATHS);
+    ctx.restore();
     if (Math.abs(st.legsDeg) > 0.01) {
       ctx.translate(lpx, lpy);
       ctx.rotate(st.legsDeg * (Math.PI / 180));
@@ -7757,7 +7859,12 @@ function drawBirdAndPerch(st, carrierSwayRad, wipeState, parDx = 0, parDy = 0) {
     ? (st.neonBloom * 0.13)
     : (st.neonBloom * 0.56 + neonSignSteadyRaw * 0.04);
 
-  if (wipeState.active && (wipeState.full || wipeState.maxXAtPerch >= 1195)) {
+  // During winter approach & right-hand loop (actT in [0.70, 0.973)), the entire bird flies BEHIND the right tree
+  // and its twigs; right at hover-settle (actT >= 0.973), front talons/body/head/wing step over the snowy perch
+  // while the hanging tail & rear hallux talons remain cleanly behind the branch!
+  const birdBehindTree = st.actT >= 0.70 && st.actT < 0.973;
+  const drawRightPerchTree = () => {
+    if (!wipeState.active || (!wipeState.full && wipeState.maxXAtPerch < 1195)) return;
     ctx.save();
     if (!wipeState.full && wipeState.clipPath) {
       ctx.clip(wipeState.clipPath);
@@ -7787,7 +7894,9 @@ function drawBirdAndPerch(st, carrierSwayRad, wipeState, parDx = 0, parDy = 0) {
       }
     }
     ctx.restore();
-  }
+  };
+
+  if (!birdBehindTree) drawRightPerchTree();
 
   if (hasBird) {
     const hasNeonBirdRim = (neonSteadyEnv > 0.004 || neonFlashEnv > 0.004);
@@ -7946,17 +8055,7 @@ function drawBirdAndPerch(st, carrierSwayRad, wipeState, parDx = 0, parDy = 0) {
         }
       }
 
-      // 1) Tail (gentle breathing sway around rump root)
-      {
-        const [px, py] = pPiv.tail;
-        g.save();
-        g.translate(px, py);
-        g.rotate(st.tailDeg * (Math.PI / 180));
-        g.translate(-px, -py);
-        blitBonePart(g, "tail", st.colorFill, PERCHED_BAKED_BONES);
-        strokeFinalOutlinePart(g, "tail", perchedVeinW, perchedVeinOp, PERCHED_OUTLINE_PATHS);
-        g.restore();
-      }
+      // 1) Tail is rendered in the behind-branch pass alongside legs_back so the snowy bough cleanly crosses in front!
 
       // 2) Front legs & toes reaching forward in air and gripping over the snowy branch on touchdown
       {
@@ -8096,6 +8195,7 @@ function drawBirdAndPerch(st, carrierSwayRad, wipeState, parDx = 0, parDy = 0) {
       ctx.restore();
     }
   }
+  if (birdBehindTree) drawRightPerchTree();
 }
 
 // ============================================================================
