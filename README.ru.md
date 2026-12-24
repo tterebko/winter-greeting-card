@@ -109,7 +109,7 @@ http://localhost:8080/?text=%D0%A1+%D0%9D%D0%BE%D0%B2%D1%8B%D0%BC+%D0%B3%D0%BE%D
 - **Рендеринг и анимация:** нативный `HTML5 Canvas 2D` и `Vanilla JavaScript` (без фреймворков рантайма) с платформозависимой оптимизацией аппаратного ускорения (`1K–2K` в авторежиме, ручной `4K`/`5K`).
 - **Аудио:** `Web Audio API` (декодирование, точная привязка к таймлайну, бесшовный цикл `AudioBuffer` и `OfflineAudioContext` для сведения звука в видео).
 - **Экспорт видео (`.mp4`):** [Mediabunny](https://github.com/Vanilagy/mediabunny) + `@mediabunny/aac-encoder` и браузерный `WebCodecs` (`VideoEncoder`) — локально в [`data/vendor/`](./data/vendor/) без внешних CDN.
-- **Интерфейс и типографика:** [Tailwind CSS](https://tailwindcss.com/) (компилируется офлайн в встроенный CSS при сборке) и [Google Fonts](https://fonts.google.com/) (`Quicksand`, `Nunito`).
+- **Интерфейс и типографика:** [Tailwind CSS](https://tailwindcss.com/) (компилируется офлайн в встроенный CSS при сборке) и локально встроенные шрифты под лицензией SIL OFL 1.1 (`Quicksand`, `Nunito` в [`data/fonts/`](./data/fonts/) — ноль внешних сетевых запросов).
 - **Сборка и офлайн-инструменты:** `Python 3.11+`, [`uv`](https://docs.astral.sh/uv/), [Pillow](https://python-pillow.org/) (векторизация и подготовка спрайтов), [GStreamer](https://gstreamer.freedesktop.org/) (мастеринг аудио), [Ruff](https://docs.astral.sh/ruff/) (линтер и форматтер).
 - **CI/CD и хостинг:** `GitHub Actions` + `GitHub Pages` (автоматическая проверка кода, простановка версии `YY.Q.<build>` и деплой статического бандла).
 

@@ -109,7 +109,7 @@ Click **`🎬`** on the bottom player bar (or **Download Video (`.mp4`)** inside
 - **Rendering & animation:** native `HTML5 Canvas 2D` and `Vanilla JavaScript` (zero runtime frameworks) with platform-aware hardware acceleration (`1K–2K` in Auto mode, manual `4K`/`5K`).
 - **Audio:** `Web Audio API` (frame-synced playback, gapless `AudioBuffer` looping, and `OfflineAudioContext` stereo mixdown for video export).
 - **Video export (`.mp4`):** [Mediabunny](https://github.com/Vanilagy/mediabunny) + `@mediabunny/aac-encoder` and browser `WebCodecs` (`VideoEncoder`) — vendored locally in [`data/vendor/`](./data/vendor/) with no external CDNs.
-- **UI & typography:** [Tailwind CSS](https://tailwindcss.com/) (compiled offline and inlined at build time) and [Google Fonts](https://fonts.google.com/) (`Quicksand`, `Nunito`).
+- **UI & typography:** [Tailwind CSS](https://tailwindcss.com/) (compiled offline and inlined at build time) and self-hosted SIL OFL 1.1 fonts (`Quicksand`, `Nunito` in [`data/fonts/`](./data/fonts/) — zero external requests).
 - **Build & offline tooling:** `Python 3.11+`, [`uv`](https://docs.astral.sh/uv/), [Pillow](https://python-pillow.org/) (vectorization and sprite preparation), [GStreamer](https://gstreamer.freedesktop.org/) (audio mastering), [Ruff](https://docs.astral.sh/ruff/) (linter and formatter).
 - **CI/CD & hosting:** `GitHub Actions` + `GitHub Pages` (automated PR checks, `YY.Q.<build>` version stamping, and static bundle deployment).
 
