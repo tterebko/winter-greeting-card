@@ -42,8 +42,17 @@ html_template = r"""<!DOCTYPE html>
 </script>
 <meta name="description" content="Interactive illustrated HTML5 winter greeting card: botanical foliage morphs into a Nordic gouache bird that awakens winter and ignites a custom glass neon sign." />
 <meta property="og:type" content="website" />
+<meta property="og:url" content="https://tterebko.github.io/winter-greeting-card/" />
 <meta property="og:title" content="Animated Greeting Card — Botanical Bird &amp; Winter Neon" />
 <meta property="og:description" content="An interactive two-act illustrated greeting card with custom neon message, synchronized sound, and winter scenography." />
+<meta property="og:image" content="https://tterebko.github.io/winter-greeting-card/data/images/og-preview.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="A gouache bird taking flight from a dark botanical forest, unveiling a winter sky and frosted neon greeting." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="Animated Greeting Card — Botanical Bird &amp; Winter Neon" />
+<meta name="twitter:description" content="An interactive two-act illustrated greeting card with custom neon message, synchronized sound, and winter scenography." />
+<meta name="twitter:image" content="https://tterebko.github.io/winter-greeting-card/data/images/og-preview.jpg" />
 <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
 <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png" />
 <link rel="alternate icon" sizes="16x16 32x32 48x48" href="./favicon.ico" />
