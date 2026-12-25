@@ -6646,6 +6646,7 @@ const WebAudioCtxCtor = window.AudioContext || window.webkitAudioContext || null
 let liveAudioCtx = null;
 let cachedDecodedAudioBuffers = null;
 let audioBuffersDecodePromise = null;
+let audioBuffersDecodeFailed = false;
 
 const AUDIO_FILES = {
   forest:  "./data/audio/forest-night.mp3",
@@ -6657,37 +6658,66 @@ const AUDIO_FILES = {
 function ensureDecodedAudioBuffers(sampleRate = 48000) {
   if (cachedDecodedAudioBuffers) return Promise.resolve(cachedDecodedAudioBuffers);
   if (audioBuffersDecodePromise) return audioBuffersDecodePromise;
-  if (!IS_HTTP_ORIGIN || typeof OfflineAudioContext === "undefined") {
+  if (!IS_HTTP_ORIGIN || (!WebAudioCtxCtor && typeof OfflineAudioContext === "undefined")) {
+    audioBuffersDecodeFailed = true;
     return Promise.resolve(null);
   }
+  audioBuffersDecodeFailed = false;
   audioBuffersDecodePromise = (async () => {
-    const decodeOne = async (url) => {
-      const shortName = url.split("/").pop() || url;
-      const trackKey = "wabuf:" + url;
-      registerTrackedAsset(trackKey, shortName);
+    const entries = [
+      ["forestBuf", AUDIO_FILES.forest],
+      ["wingBuf", AUDIO_FILES.wing],
+      ["flickerBuf", AUDIO_FILES.flicker],
+      ["humBuf", AUDIO_FILES.hum]
+    ];
+    for (const [, url] of entries) {
+      registerTrackedAsset("wabuf:" + url, url.split("/").pop() || url);
+    }
+    // Fetch all 4 audio clips concurrently over the network, then decode sequentially on a single
+    // AudioContext so Android WebView never hits hardware MediaCodec concurrent-decoder limits.
+    const fetched = await Promise.all(entries.map(async ([key, url]) => {
       try {
         const resp = await fetch(url);
         if (!resp.ok) throw new Error(`HTTP ${resp.status} loading ${url}`);
-        const arr = await resp.arrayBuffer();
-        // Decode via OfflineAudioContext so preloading never triggers console autoplay warnings
-        const tmpCtx = new OfflineAudioContext(2, 4800, sampleRate);
-        const decoded = await tmpCtx.decodeAudioData(arr);
-        markTrackedAssetDone(trackKey, shortName);
-        return decoded;
-      } catch (err) {
-        markTrackedAssetDone(trackKey, shortName);
-        throw err;
+        return { key, url, arr: await resp.arrayBuffer() };
+      } catch (_) {
+        markTrackedAssetDone("wabuf:" + url, url.split("/").pop() || url);
+        return { key, url, arr: null };
       }
-    };
-    const [forestBuf, wingBuf, flickerBuf, humBuf] = await Promise.all([
-      decodeOne(AUDIO_FILES.forest),
-      decodeOne(AUDIO_FILES.wing),
-      decodeOne(AUDIO_FILES.flicker),
-      decodeOne(AUDIO_FILES.hum)
-    ]);
-    cachedDecodedAudioBuffers = { forestBuf, wingBuf, flickerBuf, humBuf };
-    return cachedDecodedAudioBuffers;
+    }));
+
+    const decodeCtx = liveAudioCtx || (typeof OfflineAudioContext !== "undefined"
+      ? new OfflineAudioContext(2, 4800, sampleRate)
+      : null);
+    const out = { forestBuf: null, wingBuf: null, flickerBuf: null, humBuf: null };
+    let decodedCount = 0;
+
+    for (const item of fetched) {
+      const shortName = item.url.split("/").pop() || item.url;
+      const trackKey = "wabuf:" + item.url;
+      if (!item.arr || !decodeCtx) {
+        markTrackedAssetDone(trackKey, shortName);
+        continue;
+      }
+      try {
+        out[item.key] = await decodeCtx.decodeAudioData(item.arr.slice(0));
+        decodedCount++;
+      } catch (_) {
+        out[item.key] = null;
+      } finally {
+        markTrackedAssetDone(trackKey, shortName);
+      }
+    }
+
+    if (decodedCount > 0) {
+      cachedDecodedAudioBuffers = out;
+      return cachedDecodedAudioBuffers;
+    }
+    audioBuffersDecodeFailed = true;
+    audioBuffersDecodePromise = null;
+    return null;
   })().catch(() => {
+    audioBuffersDecodeFailed = true;
     audioBuffersDecodePromise = null;
     return null;
   });
@@ -6700,7 +6730,7 @@ if (IS_HTTP_ORIGIN) {
 
 // Instant 0-network autoplay permission probe (44-byte 1-sample silent PCM WAV):
 //   - Rejects in <1ms with NotAllowedError when browser blocks cold-tab audio -> immediately shows honest 🔇 icon!
-//   - Resolves in <2ms when browser permits autoplay -> immediately starts live Web Audio context with 🔊!
+//   - Resolves in <2ms when browser permits autoplay -> verifies live Web Audio context actually enters "running"!
 (function probeBrowserAutoplayPolicy() {
   if (soundMuted || masterVolume <= 0.005) return;
   try {
@@ -6710,7 +6740,15 @@ if (IS_HTTP_ORIGIN) {
     if (pr && typeof pr.then === "function") {
       pr.then(() => {
         probe.pause();
-        if (IS_HTTP_ORIGIN) ensureLiveWebAudioContext();
+        if (IS_HTTP_ORIGIN) {
+          const ctx = ensureLiveWebAudioContext();
+          if (ctx && ctx.state !== "running") {
+            // Some Android WebViews allow silent <audio> probe while keeping AudioContext suspended until tap
+            audioBlockedByAutoplay = true;
+            refreshAudioUiState();
+            return;
+          }
+        }
         if (audioBlockedByAutoplay) {
           audioBlockedByAutoplay = false;
           refreshAudioUiState();
@@ -6978,10 +7016,13 @@ function applyLiveVolumeToActiveAudio() {
 
 function unlockAudioOnUserGesture() {
   const wasBlocked = audioBlockedByAutoplay;
-  if (IS_HTTP_ORIGIN && WebAudioCtxCtor) {
+  if (IS_HTTP_ORIGIN && WebAudioCtxCtor && !audioBuffersDecodeFailed) {
     const ctx = ensureLiveWebAudioContext();
+    if (!cachedDecodedAudioBuffers && !audioBuffersDecodePromise) {
+      ensureDecodedAudioBuffers();
+    }
     if (ctx && ctx.state === "suspended") {
-      // Play a 1-sample silent buffer synchronously inside the user gesture to force iOS WebKit hardware unlock
+      // Play a 1-sample silent buffer synchronously inside the user gesture to force iOS/Android WebKit unlock
       try {
         const silentBuf = ctx.createBuffer(1, 1, 22050);
         const sSrc = ctx.createBufferSource();
@@ -6989,9 +7030,15 @@ function unlockAudioOnUserGesture() {
         sSrc.connect(ctx.destination);
         sSrc.start(0);
       } catch (_) {}
-      ctx.resume().catch(() => {});
+      ctx.resume().then(() => {
+        if (ctx.state === "running" && audioBlockedByAutoplay) {
+          audioBlockedByAutoplay = false;
+          lastAutoplayUnlockWallMs = performance.now();
+          refreshAudioUiState();
+        }
+      }).catch(() => {});
     }
-    if (wasBlocked) {
+    if (wasBlocked && ctx && ctx.state === "running") {
       audioBlockedByAutoplay = false;
       lastAutoplayUnlockWallMs = performance.now();
       refreshAudioUiState();
@@ -7003,7 +7050,7 @@ function unlockAudioOnUserGesture() {
   audioBlockedByAutoplay = false;
   lastAutoplayUnlockWallMs = performance.now();
   refreshAudioUiState();
-  // file:// fallback: prime silent play/pause on idle HTMLAudioElements
+  // file:// or failed Web Audio decode fallback: prime silent play/pause on idle HTMLAudioElements
   for (const el of [FOREST_AMBIENCE_AUDIO, WING_AUDIO_POOL[0], NEON_FLICKER_AUDIO, NEON_HUM_DECKS[0], NEON_HUM_DECKS[1]]) {
     if (el.paused) {
       const prevVol = el.volume;
@@ -7020,7 +7067,8 @@ function unlockAudioOnUserGesture() {
 }
 window.addEventListener("pointerdown", unlockAudioOnUserGesture, { capture: true, passive: true });
 window.addEventListener("touchstart", unlockAudioOnUserGesture, { capture: true, passive: true });
-window.addEventListener("touchend", unlockAudioOnUserGesture, { capture: true, passive: true });
+window.addEventListener("touchend", unlockAudioOnUserGesture, { capture: true });
+window.addEventListener("click", unlockAudioOnUserGesture, { capture: true });
 window.addEventListener("keydown", unlockAudioOnUserGesture, { capture: true, passive: true });
 
 function triggerWingFlapSfx(beat) {
@@ -7166,7 +7214,7 @@ function stepCardAudioEngine(prevT, currT, dt) {
 
   // On HTTP/HTTPS, if Web Audio buffers are still decoding or context is suspended awaiting first tap,
   // do NOT fall through to HTMLAudioElement (prevents HTTP 206 Range seek buzzsaw on mobile / python http.server).
-  if (IS_HTTP_ORIGIN && WebAudioCtxCtor) {
+  if (IS_HTTP_ORIGIN && WebAudioCtxCtor && !audioBuffersDecodeFailed) {
     if (!useWebAudioLive()) {
       return;
     }
@@ -9373,11 +9421,30 @@ function buildTelegramMiniAppShareUrl() {
   return `${TELEGRAM_MINI_APP_BASE_URL}?startapp=${token}`;
 }
 
+let tgShareCooldownUntil = 0;
+function shouldAutoCloseTelegramOnShare() {
+  const plat = (rawHashParams.get("tgWebAppPlatform") || "").toLowerCase();
+  if (plat === "tdesktop" || plat === "macos" || plat === "web" || plat === "weba" || plat === "webk") {
+    return true;
+  }
+  // On Android/iPadOS tablets in two-pane modal mode, Telegram opens the chat picker behind the Mini App modal.
+  // On phones, the native chat picker opens in the foreground so keeping the Mini App open lets users send multiple cards.
+  const minScreenDim = Math.min(window.screen.width || 0, window.screen.height || 0);
+  return minScreenDim >= 600;
+}
 function shareInTelegramMiniApp() {
+  const now = performance.now();
+  if (now < tgShareCooldownUntil) return null;
+  tgShareCooldownUntil = now + 1200;
   syncUrlParamsOnly(false);
   const targetUrl = buildTelegramMiniAppShareUrl() || buildFullShareUrl();
   const sharePath = "/share/url?url=" + encodeURIComponent(targetUrl);
   if (postTelegramEvent("web_app_open_tg_link", { path_full: sharePath })) {
+    if (shouldAutoCloseTelegramOnShare()) {
+      setTimeout(() => {
+        postTelegramEvent("web_app_close");
+      }, 180);
+    }
     return targetUrl;
   }
   return copyShareUrlToClipboard(targetUrl);
