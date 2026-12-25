@@ -38,7 +38,7 @@ html_template = r"""<!DOCTYPE html>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="color-scheme" content="dark light" />
 <script>
-(function(){try{var q=new URLSearchParams(location.search),m=q.get("mode");if(!m&&q.get("card")){var b=q.get("card").replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";m=JSON.parse(atob(b)).m;}m=(m||"automatic").toLowerCase().trim();var n=m==="night"||(m!=="day"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);var d=document.documentElement;d.classList.toggle("dark",n);d.setAttribute("data-theme",n?"night":"day");d.style.colorScheme=n?"dark":"light";}catch(_){}})();
+(function(){try{var q=new URLSearchParams(location.search),h=new URLSearchParams((location.hash||"").replace(/^#/,"")),m=q.get("mode");var tok=q.get("card")||q.get("tgWebAppStartParam");if(!tok&&h.get("tgWebAppData")){try{tok=new URLSearchParams(h.get("tgWebAppData")).get("start_param");}catch(_){}}if(!m&&tok){var b=tok.replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";m=JSON.parse(atob(b)).m;}m=(m||"automatic").toLowerCase().trim();var tgDark=null;if(m!=="day"&&m!=="night"&&h.get("tgWebAppThemeParams")){try{var bg=(JSON.parse(h.get("tgWebAppThemeParams")).bg_color||"").replace("#","");if(bg.length===6){var r=parseInt(bg.slice(0,2),16),g=parseInt(bg.slice(2,4),16),bl=parseInt(bg.slice(4,6),16);tgDark=(0.299*r+0.587*g+0.114*bl)<128;}}catch(_){}}var n=m==="night"||(m!=="day"&&(tgDark!==null?tgDark:(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches)));var d=document.documentElement;d.classList.toggle("dark",n);d.setAttribute("data-theme",n?"night":"day");d.style.colorScheme=n?"dark":"light";}catch(_){}})();
 </script>
 <meta name="google-site-verification" content="UGbk0TKtSagNl5MSyiwuHpUiWewF6q-Amz_IGFpaZ5M" />
 <meta name="description" content="Interactive illustrated HTML5 winter greeting card: botanical foliage morphs into a Nordic gouache bird that awakens winter and ignites a custom glass neon sign." />
@@ -291,7 +291,9 @@ __TAILWIND_CSS__
       </div>
     </div>
     <button class="btn btn-share-cta w-full mt-1" id="btn-share-drawer" title="Copy full greeting card URL with all active parameters">🔗 Share (Copy Full URL)</button>
+    <button class="btn w-full" id="btn-share-web-drawer" style="display:none" title="Copy universal web URL for WhatsApp, X, email, or any browser">🌐 Copy Web Link</button>
     <button class="btn btn-record-cta w-full" id="btn-record-drawer" title="Render and download a high-quality 21 s Full HD 30 FPS MP4 video with sound">🎬 Download Video (.mp4)</button>
+    <button class="btn w-full" id="btn-open-browser-drawer" style="display:none" title="Open this card in your system browser if Telegram blocks MP4 downloads">↗ Open in Browser (for MP4)</button>
   </section>
 
   <!-- Card 2: Audio & Foley Channels -->
@@ -5268,9 +5270,15 @@ const I18N = {
     birdScale: "Perched Bird Size",
     shareBtn: "🔗 Share (Copy Full URL)",
     shareBtnTip: "Copy full greeting card URL with all active parameters",
+    shareTgBtn: "✈️ Send in Telegram",
+    shareTgBtnTip: "Choose a Telegram chat to send this animated greeting card",
+    shareWebBtn: "🌐 Copy Web Link",
+    shareWebBtnTip: "Copy universal web URL for WhatsApp, X, email, or any browser",
     shareToast: "✓ Card link copied to clipboard",
     recordBtn: "🎬 Download Video (.mp4)",
     recordBtnTip: "Render and download a high-quality 21 s Full HD 30 FPS MP4 video with sound",
+    openBrowserBtn: "↗ Open in Browser (for MP4)",
+    openBrowserBtnTip: "Open this card in your system browser if Telegram blocks MP4 downloads",
     exportTitle: "🎬 Rendering MP4 video…",
     exportPrep: "Mixing 48 kHz audio & starting encoder…",
     exportFrame: "Frame",
@@ -5446,9 +5454,15 @@ const I18N = {
     birdScale: "Финальный размер птицы",
     shareBtn: "🔗 Поделиться (скопировать URL)",
     shareBtnTip: "Скопировать полный URL открытки со всеми текущими параметрами",
+    shareTgBtn: "✈️ Отправить в Telegram",
+    shareTgBtnTip: "Выбрать чат в Telegram и отправить анимированную открытку",
+    shareWebBtn: "🌐 Скопировать веб-ссылку",
+    shareWebBtnTip: "Скопировать универсальную веб-ссылку для WhatsApp, X, почты или любого браузера",
     shareToast: "✓ Ссылка на открытку скопирована",
     recordBtn: "🎬 Скачать видео (.mp4)",
     recordBtnTip: "Отрендерить и скачать видео открытки MP4 в высоком качестве (21 с, Full HD 30 FPS со звуком)",
+    openBrowserBtn: "↗ Открыть в браузере (для MP4)",
+    openBrowserBtnTip: "Открыть открытку в системном браузере, если Telegram блокирует скачивание MP4",
     exportTitle: "🎬 Запись видео MP4…",
     exportPrep: "Сведение звука 48 кГц и запуск кодера…",
     exportFrame: "Кадр",
@@ -5624,9 +5638,15 @@ const I18N = {
     birdScale: "Taille de l’oiseau perché",
     shareBtn: "🔗 Partager (copier l’URL)",
     shareBtnTip: "Copier l’URL complète de la carte avec tous les paramètres",
+    shareTgBtn: "✈️ Envoyer sur Telegram",
+    shareTgBtnTip: "Choisir une discussion Telegram pour envoyer cette carte animée",
+    shareWebBtn: "🌐 Copier le lien web",
+    shareWebBtnTip: "Copier le lien web universel pour WhatsApp, X, e-mail ou tout navigateur",
     shareToast: "✓ Lien de la carte copié dans le presse-papiers",
     recordBtn: "🎬 Télécharger la vidéo (.mp4)",
     recordBtnTip: "Générer et télécharger la vidéo MP4 haute qualité (21 s, Full HD 30 FPS avec son)",
+    openBrowserBtn: "↗ Ouvrir dans le navigateur (MP4)",
+    openBrowserBtnTip: "Ouvrir cette carte dans le navigateur système si Telegram bloque le téléchargement MP4",
     exportTitle: "🎬 Rendu de la vidéo MP4…",
     exportPrep: "Mixage audio 48 kHz & initialisation…",
     exportFrame: "Image",
@@ -5802,9 +5822,15 @@ const I18N = {
     birdScale: "栖枝飞鸟尺寸",
     shareBtn: "🔗 分享 (复制完整链接)",
     shareBtnTip: "复制带有所有当前自定义参数的完整 URL",
+    shareTgBtn: "✈️ 发送到 Telegram",
+    shareTgBtnTip: "选择一个 Telegram 聊天发送这张动态贺卡",
+    shareWebBtn: "🌐 复制网页链接",
+    shareWebBtnTip: "复制通用网页链接，适用于 WhatsApp、X、邮件或任意浏览器",
     shareToast: "✓ 贺卡完整链接已复制到剪贴板",
     recordBtn: "🎬 下载视频 (.mp4)",
     recordBtnTip: "渲染并下载高画质 21 秒 Full HD 30 FPS 有声 MP4 视频",
+    openBrowserBtn: "↗ 在浏览器中打开（下载 MP4）",
+    openBrowserBtnTip: "如果 Telegram 阻止下载 MP4，可在系统浏览器中打开此贺卡",
     exportTitle: "🎬 正在渲染 MP4 视频…",
     exportPrep: "正在混音 48 kHz 音轨并启动编码器…",
     exportFrame: "帧",
@@ -5980,9 +6006,15 @@ const I18N = {
     birdScale: "Tamaño final del ave",
     shareBtn: "🔗 Compartir (copiar URL)",
     shareBtnTip: "Copiar URL completa de la tarjeta con todos los parámetros activos",
+    shareTgBtn: "✈️ Enviar en Telegram",
+    shareTgBtnTip: "Elige un chat de Telegram para enviar esta tarjeta animada",
+    shareWebBtn: "🌐 Copiar enlace web",
+    shareWebBtnTip: "Copiar enlace web universal para WhatsApp, X, correo o cualquier navegador",
     shareToast: "✓ Enlace de la tarjeta copiado al portapapeles",
     recordBtn: "🎬 Descargar vídeo (.mp4)",
     recordBtnTip: "Renderizar y descargar vídeo MP4 de alta calidad (21 s, Full HD 30 FPS con sonido)",
+    openBrowserBtn: "↗ Abrir en el navegador (MP4)",
+    openBrowserBtnTip: "Abre esta tarjeta en el navegador del sistema si Telegram bloquea la descarga de MP4",
     exportTitle: "🎬 Renderizando vídeo MP4…",
     exportPrep: "Mezclando audio 48 kHz e iniciando codificador…",
     exportFrame: "Fotograma",
@@ -6147,9 +6179,68 @@ function decodeCardStateToken(token) {
   }
 }
 
+const TELEGRAM_MINI_APP_BASE_URL = "https://t.me/winter_greeting_card_bot/card";
+const TELEGRAM_STARTAPP_MAX_LEN = 512;
+
 const rawQueryParams = new URLSearchParams(window.location.search);
-const initialCardPayload = decodeCardStateToken(rawQueryParams.get("card"));
-const loadedFromCardToken = Boolean(rawQueryParams.has("card") && initialCardPayload);
+const rawHashParams = (() => {
+  try {
+    return new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+  } catch (_) {
+    return new URLSearchParams();
+  }
+})();
+
+function extractTelegramStartParam() {
+  const fromQuery = rawQueryParams.get("tgWebAppStartParam");
+  if (fromQuery) return fromQuery;
+  const tgData = rawHashParams.get("tgWebAppData");
+  if (tgData) {
+    try {
+      const fromData = new URLSearchParams(tgData).get("start_param");
+      if (fromData) return fromData;
+    } catch (_) {}
+  }
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg && tg.initDataUnsafe && tg.initDataUnsafe.start_param) {
+    return String(tg.initDataUnsafe.start_param);
+  }
+  return null;
+}
+
+function parseTelegramHashColorScheme() {
+  const rawTheme = rawHashParams.get("tgWebAppThemeParams");
+  if (!rawTheme) return null;
+  try {
+    const obj = JSON.parse(rawTheme);
+    const hex = String(obj && obj.bg_color || "").replace("#", "");
+    if (hex.length === 6) {
+      const r = parseInt(hex.slice(0, 2), 16);
+      const g = parseInt(hex.slice(2, 4), 16);
+      const b = parseInt(hex.slice(4, 6), 16);
+      if (isFinite(r) && isFinite(g) && isFinite(b)) {
+        return (0.299 * r + 0.587 * g + 0.114 * b) < 128 ? "dark" : "light";
+      }
+    }
+  } catch (_) {}
+  return null;
+}
+
+const isTelegramMiniApp = Boolean(
+  rawQueryParams.has("tgWebAppStartParam") ||
+  rawHashParams.has("tgWebAppData") ||
+  rawHashParams.has("tgWebAppPlatform") ||
+  rawHashParams.has("tgWebAppVersion") ||
+  typeof window.TelegramWebviewProxy !== "undefined" ||
+  (window.Telegram && window.Telegram.WebApp && (
+    window.Telegram.WebApp.initData ||
+    (window.Telegram.WebApp.platform && window.Telegram.WebApp.platform !== "unknown")
+  ))
+);
+
+const rawCardToken = rawQueryParams.get("card") || extractTelegramStartParam();
+const initialCardPayload = decodeCardStateToken(rawCardToken);
+const loadedFromCardToken = Boolean(rawCardToken && initialCardPayload);
 
 // Thin wrapper merging manual query parameters (highest priority) over decoded ?card=<base64url> capsule fields
 const CARD_PARAM_SHORT_KEYS = {
@@ -6224,7 +6315,7 @@ function applyLanguageToDom() {
   setTip("progress-hit", tr.scrubTip);
   setTip("mini-mute-btn", tr.miniMuteTip);
   setTip("mini-volume-slider", tr.miniVolTip);
-  setTip("mini-share-btn", tr.miniShareTip);
+  setTip("mini-share-btn", isTelegramMiniApp ? tr.shareTgBtnTip : tr.miniShareTip);
   setTip("mini-record-btn", tr.miniRecordTip);
   setTip("mini-fs-btn", tr.miniFsTip);
   setTip("hamburger-btn", tr.burgerTip);
@@ -6248,10 +6339,18 @@ function applyLanguageToDom() {
   setTxt("lbl-field-backing", tr.fieldBacking);
   setTxt("lbl-field-material", tr.fieldMaterial);
   setTxt("lbl-bird-scale", tr.birdScale);
-  setTxt("btn-share-drawer", tr.shareBtn);
-  setTip("btn-share-drawer", tr.shareBtnTip);
+  setTxt("btn-share-drawer", isTelegramMiniApp ? tr.shareTgBtn : tr.shareBtn);
+  setTip("btn-share-drawer", isTelegramMiniApp ? tr.shareTgBtnTip : tr.shareBtnTip);
+  const elShareWebBtn = document.getElementById("btn-share-web-drawer");
+  if (elShareWebBtn) elShareWebBtn.style.display = isTelegramMiniApp ? "" : "none";
+  setTxt("btn-share-web-drawer", tr.shareWebBtn);
+  setTip("btn-share-web-drawer", tr.shareWebBtnTip);
   setTxt("btn-record-drawer", tr.recordBtn);
   setTip("btn-record-drawer", tr.recordBtnTip);
+  const elOpenBrowserBtn = document.getElementById("btn-open-browser-drawer");
+  if (elOpenBrowserBtn) elOpenBrowserBtn.style.display = isTelegramMiniApp ? "" : "none";
+  setTxt("btn-open-browser-drawer", tr.openBrowserBtn);
+  setTip("btn-open-browser-drawer", tr.openBrowserBtnTip);
   setTxt("export-title", tr.exportTitle);
   setTxt("btn-export-cancel", tr.exportCancelBtn);
   setTxt("share-toast", tr.shareToast);
@@ -6339,6 +6438,14 @@ const colorSchemeMql = (typeof window.matchMedia === "function")
 
 function resolveEffectiveMode(pref) {
   if (pref === "day" || pref === "night") return pref;
+  if (isTelegramMiniApp) {
+    const tg = window.Telegram && window.Telegram.WebApp;
+    const tgScheme = (tg && (tg.colorScheme === "dark" || tg.colorScheme === "light"))
+      ? tg.colorScheme
+      : parseTelegramHashColorScheme();
+    if (tgScheme === "dark") return "night";
+    if (tgScheme === "light") return "day";
+  }
   const darkNow = (typeof window.matchMedia === "function")
     ? window.matchMedia("(prefers-color-scheme: dark)").matches
     : (colorSchemeMql && colorSchemeMql.matches);
@@ -6373,12 +6480,26 @@ function updateThemeCycleButtonUi() {
 let modePreference = normalizeModePreference(params.get("mode"));
 let currentMode = resolveEffectiveMode(modePreference);
 
+function syncTelegramChromeColors(isNight) {
+  if (!isTelegramMiniApp) return;
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (!tg) return;
+  const chromeHex = isNight ? "#0b1420" : "#e8f3fb";
+  try {
+    if (typeof tg.setHeaderColor === "function") tg.setHeaderColor(chromeHex);
+  } catch (_) {}
+  try {
+    if (typeof tg.setBackgroundColor === "function") tg.setBackgroundColor(chromeHex);
+  } catch (_) {}
+}
+
 // Synchronize Tailwind control panel light/dark theme with Day / Night / System Automatic mode (Ticket #33)
 function applyPanelTheme(effectiveMode) {
   const isNight = effectiveMode === "night";
   document.documentElement.classList.toggle("dark", isNight);
   document.documentElement.setAttribute("data-theme", isNight ? "night" : "day");
   document.documentElement.style.colorScheme = isNight ? "dark" : "light";
+  syncTelegramChromeColors(isNight);
   const badge = document.getElementById("lbl-theme-badge");
   if (badge && typeof getThemeBadgeLabel === "function") {
     badge.textContent = getThemeBadgeLabel(isNight);
@@ -9164,11 +9285,82 @@ progressHit.addEventListener("pointercancel", endBarDrag);
 function buildFullShareUrl() {
   const url = new URL(window.location.href);
   url.search = "";
+  // Always strip location.hash so private #tgWebAppData tokens never leak into shared URLs
+  url.hash = "";
   if (hasNonDefaultCardState()) {
     url.searchParams.set("card", encodeCardStateToken(true));
   }
   return url.toString();
 }
+
+function buildTelegramMiniAppShareUrl() {
+  if (!hasNonDefaultCardState()) return TELEGRAM_MINI_APP_BASE_URL;
+  const token = encodeCardStateToken(true);
+  if (!token || token.length > TELEGRAM_STARTAPP_MAX_LEN) return null;
+  return `${TELEGRAM_MINI_APP_BASE_URL}?startapp=${token}`;
+}
+
+function shareInTelegramMiniApp() {
+  syncUrlParamsOnly(false);
+  const targetUrl = buildTelegramMiniAppShareUrl() || buildFullShareUrl();
+  const tgShareUrl = "https://t.me/share/url?url=" + encodeURIComponent(targetUrl);
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg && typeof tg.openTelegramLink === "function") {
+    try {
+      tg.openTelegramLink(tgShareUrl);
+      return targetUrl;
+    } catch (_) {}
+  }
+  return copyShareUrlToClipboard(targetUrl);
+}
+
+function openCardInExternalBrowser() {
+  const webUrl = buildFullShareUrl();
+  const tg = window.Telegram && window.Telegram.WebApp;
+  if (tg && typeof tg.openLink === "function") {
+    try {
+      tg.openLink(webUrl);
+      return;
+    } catch (_) {}
+  }
+  window.open(webUrl, "_blank", "noopener,noreferrer");
+}
+
+function initTelegramWebAppRuntime(tg) {
+  if (!tg || tg.__winterCardInited) return;
+  tg.__winterCardInited = true;
+  try { if (typeof tg.ready === "function") tg.ready(); } catch (_) {}
+  try { if (typeof tg.expand === "function") tg.expand(); } catch (_) {}
+  syncTelegramChromeColors(currentMode === "night");
+  try {
+    if (typeof tg.onEvent === "function") {
+      tg.onEvent("themeChanged", handleSystemColorSchemeChange);
+    }
+  } catch (_) {}
+  if (modePreference === "automatic") {
+    handleSystemColorSchemeChange();
+  }
+}
+
+// Conditionally load the official Telegram WebApp SDK only inside Telegram Mini App contexts
+// so regular web browsers and file:// opens make zero external network requests.
+function loadTelegramWebAppSdkIfNeeded() {
+  if (!isTelegramMiniApp) return;
+  if (window.Telegram && window.Telegram.WebApp) {
+    initTelegramWebAppRuntime(window.Telegram.WebApp);
+    return;
+  }
+  const s = document.createElement("script");
+  s.src = "https://telegram.org/js/telegram-web-app.js";
+  s.async = true;
+  s.onload = () => {
+    if (window.Telegram && window.Telegram.WebApp) {
+      initTelegramWebAppRuntime(window.Telegram.WebApp);
+    }
+  };
+  document.head.appendChild(s);
+}
+loadTelegramWebAppSdkIfNeeded();
 
 let shareToastTimer = null;
 function showShareCopiedFeedback(msgText) {
@@ -9192,8 +9384,8 @@ function showShareCopiedFeedback(msgText) {
   }, 2200);
 }
 
-async function copyShareUrlToClipboard() {
-  const fullUrl = buildFullShareUrl();
+async function copyShareUrlToClipboard(explicitUrl) {
+  const fullUrl = typeof explicitUrl === "string" && explicitUrl ? explicitUrl : buildFullShareUrl();
   syncUrlParamsOnly(false);
   let copiedOk = false;
   if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
@@ -9231,11 +9423,33 @@ function showToastBanner(msgText, durationMs = 2600) {
 
 document.getElementById("mini-share-btn").addEventListener("click", (e) => {
   e.stopPropagation();
-  copyShareUrlToClipboard();
+  if (isTelegramMiniApp) {
+    shareInTelegramMiniApp();
+  } else {
+    copyShareUrlToClipboard();
+  }
 });
 document.getElementById("btn-share-drawer").addEventListener("click", () => {
-  copyShareUrlToClipboard();
+  if (isTelegramMiniApp) {
+    shareInTelegramMiniApp();
+  } else {
+    copyShareUrlToClipboard();
+  }
 });
+const elShareWebDrawerBtn = document.getElementById("btn-share-web-drawer");
+if (elShareWebDrawerBtn) {
+  elShareWebDrawerBtn.addEventListener("click", () => {
+    copyShareUrlToClipboard(buildFullShareUrl());
+  });
+}
+const elOpenBrowserDrawerBtn = document.getElementById("btn-open-browser-drawer");
+if (elOpenBrowserDrawerBtn) {
+  elOpenBrowserDrawerBtn.addEventListener("click", () => {
+    openCardInExternalBrowser();
+  });
+}
+window.__buildTelegramMiniAppShareUrl = buildTelegramMiniAppShareUrl;
+window.__isTelegramMiniApp = () => isTelegramMiniApp;
 
 // ============================================================================
 // DETERMINISTIC 21.0s (630 FRAMES @ 30 FPS) HIGH-QUALITY MP4 (H.264 + AAC) EXPORTER
