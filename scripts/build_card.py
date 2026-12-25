@@ -290,8 +290,16 @@ __TAILWIND_CSS__
         <input type="range" class="ui-range mt-1.5" id="bird-scale-slider" min="1.00" max="1.50" step="0.01" value="1.20" />
       </div>
     </div>
-    <button class="btn btn-share-cta w-full mt-1" id="btn-share-drawer" title="Copy full greeting card URL with all active parameters">🔗 Share (Copy Full URL)</button>
-    <button class="btn w-full" id="btn-share-web-drawer" style="display:none" title="Copy universal web URL for WhatsApp, X, email, or any browser">🌐 Copy Web Link</button>
+    <div class="flex flex-col gap-1.5 mt-1" id="share-actions-group">
+      <button class="btn btn-share-cta w-full" id="btn-share-drawer" title="Copy full greeting card URL with all active parameters">🔗 Share (Copy Full URL)</button>
+      <button class="btn w-full inline-flex items-center justify-center gap-1.5" id="btn-share-tg-drawer" title="Send this animated greeting card directly to a Telegram chat">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="10.8" fill="#229ED9" stroke="#ffffff" stroke-opacity="0.7" stroke-width="0.9"/>
+          <path d="M16.9 7.6 5.8 11.9c-.8.3-.8.8-.1 1l2.8.9 6.6-4.1c.3-.2.6-.1.4.1l-5.3 4.8-.2 3c.3 0 .5-.1.7-.3l1.6-1.5 3.3 2.4c.6.3 1 .2 1.2-.6l2.1-9.9c.2-.9-.3-1.3-1-.9Z" fill="#ffffff"/>
+        </svg>
+        <span id="lbl-share-tg-drawer">Share in Telegram</span>
+      </button>
+    </div>
     <button class="btn btn-record-cta w-full" id="btn-record-drawer" title="Render and download a high-quality 21 s Full HD 30 FPS MP4 video with sound">🎬 Download Video (.mp4)</button>
     <button class="btn w-full" id="btn-open-browser-drawer" style="display:none" title="Open this card in your system browser if Telegram blocks MP4 downloads">↗ Open in Browser (for MP4)</button>
   </section>
@@ -5270,8 +5278,8 @@ const I18N = {
     birdScale: "Perched Bird Size",
     shareBtn: "🔗 Share (Copy Full URL)",
     shareBtnTip: "Copy full greeting card URL with all active parameters",
-    shareTgBtn: "✈️ Send in Telegram",
-    shareTgBtnTip: "Choose a Telegram chat to send this animated greeting card",
+    shareTgBtn: "Share in Telegram",
+    shareTgBtnTip: "Send this animated greeting card directly to a Telegram chat",
     shareWebBtn: "🌐 Copy Web Link",
     shareWebBtnTip: "Copy universal web URL for WhatsApp, X, email, or any browser",
     shareToast: "✓ Card link copied to clipboard",
@@ -5454,7 +5462,7 @@ const I18N = {
     birdScale: "Финальный размер птицы",
     shareBtn: "🔗 Поделиться (скопировать URL)",
     shareBtnTip: "Скопировать полный URL открытки со всеми текущими параметрами",
-    shareTgBtn: "✈️ Отправить в Telegram",
+    shareTgBtn: "Отправить в Telegram",
     shareTgBtnTip: "Выбрать чат в Telegram и отправить анимированную открытку",
     shareWebBtn: "🌐 Скопировать веб-ссылку",
     shareWebBtnTip: "Скопировать универсальную веб-ссылку для WhatsApp, X, почты или любого браузера",
@@ -5638,7 +5646,7 @@ const I18N = {
     birdScale: "Taille de l’oiseau perché",
     shareBtn: "🔗 Partager (copier l’URL)",
     shareBtnTip: "Copier l’URL complète de la carte avec tous les paramètres",
-    shareTgBtn: "✈️ Envoyer sur Telegram",
+    shareTgBtn: "Envoyer sur Telegram",
     shareTgBtnTip: "Choisir une discussion Telegram pour envoyer cette carte animée",
     shareWebBtn: "🌐 Copier le lien web",
     shareWebBtnTip: "Copier le lien web universel pour WhatsApp, X, e-mail ou tout navigateur",
@@ -5822,7 +5830,7 @@ const I18N = {
     birdScale: "栖枝飞鸟尺寸",
     shareBtn: "🔗 分享 (复制完整链接)",
     shareBtnTip: "复制带有所有当前自定义参数的完整 URL",
-    shareTgBtn: "✈️ 发送到 Telegram",
+    shareTgBtn: "发送到 Telegram",
     shareTgBtnTip: "选择一个 Telegram 聊天发送这张动态贺卡",
     shareWebBtn: "🌐 复制网页链接",
     shareWebBtnTip: "复制通用网页链接，适用于 WhatsApp、X、邮件或任意浏览器",
@@ -6006,7 +6014,7 @@ const I18N = {
     birdScale: "Tamaño final del ave",
     shareBtn: "🔗 Compartir (copiar URL)",
     shareBtnTip: "Copiar URL completa de la tarjeta con todos los parámetros activos",
-    shareTgBtn: "✈️ Enviar en Telegram",
+    shareTgBtn: "Enviar en Telegram",
     shareTgBtnTip: "Elige un chat de Telegram para enviar esta tarjeta animada",
     shareWebBtn: "🌐 Copiar enlace web",
     shareWebBtnTip: "Copiar enlace web universal para WhatsApp, X, correo o cualquier navegador",
@@ -6418,12 +6426,20 @@ function applyLanguageToDom() {
   setTxt("lbl-field-backing", tr.fieldBacking);
   setTxt("lbl-field-material", tr.fieldMaterial);
   setTxt("lbl-bird-scale", tr.birdScale);
-  setTxt("btn-share-drawer", isTelegramMiniApp ? tr.shareTgBtn : tr.shareBtn);
-  setTip("btn-share-drawer", isTelegramMiniApp ? tr.shareTgBtnTip : tr.shareBtnTip);
-  const elShareWebBtn = document.getElementById("btn-share-web-drawer");
-  if (elShareWebBtn) elShareWebBtn.style.display = isTelegramMiniApp ? "" : "none";
-  setTxt("btn-share-web-drawer", tr.shareWebBtn);
-  setTip("btn-share-web-drawer", tr.shareWebBtnTip);
+  const elShareDrawerBtn = document.getElementById("btn-share-drawer");
+  const elShareTgBtn = document.getElementById("btn-share-tg-drawer");
+  if (elShareDrawerBtn) {
+    elShareDrawerBtn.classList.toggle("btn-share-cta", !isTelegramMiniApp);
+    elShareDrawerBtn.style.order = isTelegramMiniApp ? "2" : "1";
+  }
+  if (elShareTgBtn) {
+    elShareTgBtn.classList.toggle("btn-share-cta", isTelegramMiniApp);
+    elShareTgBtn.style.order = isTelegramMiniApp ? "1" : "2";
+  }
+  setTxt("btn-share-drawer", isTelegramMiniApp ? tr.shareWebBtn : tr.shareBtn);
+  setTip("btn-share-drawer", isTelegramMiniApp ? tr.shareWebBtnTip : tr.shareBtnTip);
+  setTxt("lbl-share-tg-drawer", tr.shareTgBtn);
+  setTip("btn-share-tg-drawer", tr.shareTgBtnTip);
   setTxt("btn-record-drawer", tr.recordBtn);
   setTip("btn-record-drawer", tr.recordBtnTip);
   const elOpenBrowserBtn = document.getElementById("btn-open-browser-drawer");
@@ -9432,14 +9448,14 @@ function shouldAutoCloseTelegramOnShare() {
   const minScreenDim = Math.min(window.screen.width || 0, window.screen.height || 0);
   return minScreenDim >= 600;
 }
-function shareInTelegramMiniApp() {
+function shareInTelegram() {
   const now = performance.now();
   if (now < tgShareCooldownUntil) return null;
   tgShareCooldownUntil = now + 1200;
   syncUrlParamsOnly(false);
   const targetUrl = buildTelegramMiniAppShareUrl() || buildFullShareUrl();
   const sharePath = "/share/url?url=" + encodeURIComponent(targetUrl);
-  if (postTelegramEvent("web_app_open_tg_link", { path_full: sharePath })) {
+  if (isTelegramMiniApp && postTelegramEvent("web_app_open_tg_link", { path_full: sharePath })) {
     if (shouldAutoCloseTelegramOnShare()) {
       setTimeout(() => {
         postTelegramEvent("web_app_close");
@@ -9447,7 +9463,10 @@ function shareInTelegramMiniApp() {
     }
     return targetUrl;
   }
-  return copyShareUrlToClipboard(targetUrl);
+  // From desktop or mobile browsers, open Telegram's official share intent so users can
+  // preview on desktop and send the spoiler-free Mini App card straight into any Telegram chat.
+  window.open("https://t.me" + sharePath, "_blank", "noopener,noreferrer");
+  return targetUrl;
 }
 
 function openCardInExternalBrowser() {
@@ -9520,22 +9539,18 @@ function showToastBanner(msgText, durationMs = 2600) {
 document.getElementById("mini-share-btn").addEventListener("click", (e) => {
   e.stopPropagation();
   if (isTelegramMiniApp) {
-    shareInTelegramMiniApp();
+    shareInTelegram();
   } else {
     copyShareUrlToClipboard();
   }
 });
 document.getElementById("btn-share-drawer").addEventListener("click", () => {
-  if (isTelegramMiniApp) {
-    shareInTelegramMiniApp();
-  } else {
-    copyShareUrlToClipboard();
-  }
+  copyShareUrlToClipboard(buildFullShareUrl());
 });
-const elShareWebDrawerBtn = document.getElementById("btn-share-web-drawer");
-if (elShareWebDrawerBtn) {
-  elShareWebDrawerBtn.addEventListener("click", () => {
-    copyShareUrlToClipboard(buildFullShareUrl());
+const elShareTgDrawerBtn = document.getElementById("btn-share-tg-drawer");
+if (elShareTgDrawerBtn) {
+  elShareTgDrawerBtn.addEventListener("click", () => {
+    shareInTelegram();
   });
 }
 const elOpenBrowserDrawerBtn = document.getElementById("btn-open-browser-drawer");
