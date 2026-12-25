@@ -40,6 +40,7 @@ html_template = r"""<!DOCTYPE html>
 <script>
 (function(){try{var q=new URLSearchParams(location.search),m=q.get("mode");if(!m&&q.get("card")){var b=q.get("card").replace(/-/g,"+").replace(/_/g,"/");while(b.length%4)b+="=";m=JSON.parse(atob(b)).m;}m=(m||"automatic").toLowerCase().trim();var n=m==="night"||(m!=="day"&&window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches);var d=document.documentElement;d.classList.toggle("dark",n);d.setAttribute("data-theme",n?"night":"day");d.style.colorScheme=n?"dark":"light";}catch(_){}})();
 </script>
+<meta name="google-site-verification" content="UGbk0TKtSagNl5MSyiwuHpUiWewF6q-Amz_IGFpaZ5M" />
 <meta name="description" content="Interactive illustrated HTML5 winter greeting card: botanical foliage morphs into a Nordic gouache bird that awakens winter and ignites a custom glass neon sign." />
 <meta property="og:type" content="website" />
 <meta property="og:url" content="https://tterebko.github.io/winter-greeting-card/" />
