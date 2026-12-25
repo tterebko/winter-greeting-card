@@ -1,10 +1,10 @@
 """Generate responsive SVG and PNG/ICO site favicons from the rigged bird bundle.
 
 Builds:
-  - favicon.svg (responsive SVG: right-facing Nordic Soul bird profile above 64px,
-    crisp 60-degree crystal snowflake at <= 64px for tiny browser tabs)
-  - icon-512.png, apple-touch-icon.png (180x180), and multi-size favicon.ico (16/32/48)
-    when --rasterize is passed (uses headless Chromium via agent-browser + Pillow).
+  - favicon.svg (3-tier responsive SVG: Option B bird + sky snowflake + envelope seal above 192px,
+    Option C bird + snow dots + envelope seal at 65-192px, crisp 60-degree crystal snowflake at <= 64px)
+  - icon-512.png (large tier), apple-touch-icon.png (180x180 medium tier), and multi-size favicon.ico
+    (16/32/48 small tier) when --rasterize is passed (uses headless Chromium via agent-browser + Pillow).
 """
 
 from __future__ import annotations
@@ -55,7 +55,7 @@ def pts_to_quadratic_d(pts: list[list[float]]) -> str:
     return " ".join(parts)
 
 
-def build_svg_markup(bird_visible: bool = True, responsive_lod: bool = True) -> str:
+def build_svg_markup(lod: str = "responsive") -> str:
     bundle = json.loads(BUNDLE_PATH.read_text(encoding="utf-8"))
     skin = bundle["skins"]["bird1"]
 
@@ -88,19 +88,38 @@ def build_svg_markup(bird_visible: bool = True, responsive_lod: bool = True) -> 
     fills_svg = "\n        ".join(fill_paths)
     outlines_svg = "\n        ".join(outline_paths)
 
-    if responsive_lod:
+    if lod == "responsive":
         style_block = """  <style>
-    .lod-large { display: inline; }
+    .lod-bird { display: inline; }
+    .lod-large-only { display: inline; }
+    .lod-medium-only { display: none; }
     .lod-small { display: none; }
+    @media (max-width: 192px), (max-height: 192px) {
+      .lod-large-only { display: none; }
+      .lod-medium-only { display: inline; }
+    }
     @media (max-width: 64px), (max-height: 64px) {
-      .lod-large { display: none; }
+      .lod-bird { display: none; }
+      .lod-large-only { display: none; }
+      .lod-medium-only { display: none; }
       .lod-small { display: inline; }
     }
   </style>"""
-    elif bird_visible:
-        style_block = "  <style>.lod-large { display: inline; } .lod-small { display: none; }</style>"
+    elif lod == "large":
+        style_block = (
+            "  <style>.lod-bird, .lod-large-only { display: inline; } "
+            ".lod-medium-only, .lod-small { display: none; }</style>"
+        )
+    elif lod == "medium":
+        style_block = (
+            "  <style>.lod-bird, .lod-medium-only { display: inline; } "
+            ".lod-large-only, .lod-small { display: none; }</style>"
+        )
     else:
-        style_block = "  <style>.lod-large { display: none; } .lod-small { display: inline; }</style>"
+        style_block = (
+            "  <style>.lod-bird, .lod-large-only, .lod-medium-only { display: none; } "
+            ".lod-small { display: inline; }</style>"
+        )
 
     return f"""<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
 {style_block}
@@ -142,8 +161,22 @@ def build_svg_markup(bird_visible: bool = True, responsive_lod: bool = True) -> 
   <path d="M 90 32 H 256 V 360 H 80 V 42 A 10 10 0 0 1 90 32 Z" fill="#FF7A00"/>
   <path d="M 256 32 H 422 A 10 10 0 0 1 432 42 V 360 H 256 Z" fill="#C64E00"/>
 
-  <!-- 3A. Large Icon (512x512 & 180x180): Right-Facing Nordic Bird Profile -->
-  <g class="lod-large" clip-path="url(#cardClip)">
+  <!-- 3A-sky. Winter Sky Accents on the Orange Card (Large: flake + dots; Medium: crisp dots) -->
+  <g class="lod-large-only" clip-path="url(#cardClip)">
+    <g transform="translate(136 92) scale(0.27) rotate(10) translate(-256 -178)" opacity="0.94">
+      <use href="#snowflake" stroke="#FFFFFF"/>
+    </g>
+    <circle cx="398" cy="76" r="8.5" fill="#FFF7ED" opacity="0.92"/>
+    <circle cx="342" cy="276" r="8.0" fill="#FFF7ED" opacity="0.90"/>
+  </g>
+  <g class="lod-medium-only" clip-path="url(#cardClip)">
+    <circle cx="134" cy="88" r="9.0" fill="#FFFFFF" opacity="0.92"/>
+    <circle cx="394" cy="78" r="8.0" fill="#FFF7ED" opacity="0.88"/>
+    <circle cx="342" cy="276" r="8.0" fill="#FFF7ED" opacity="0.88"/>
+  </g>
+
+  <!-- 3A. Large & Medium Icons (> 64px): Right-Facing Nordic Bird Profile -->
+  <g class="lod-bird" clip-path="url(#cardClip)">
     <g transform="translate(132 272) scale(1.60) rotate(-30)">
       <g fill="#FFFFFF" stroke="#FFFFFF" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round">
         {undercoats_svg}
@@ -177,6 +210,18 @@ def build_svg_markup(bird_visible: bool = True, responsive_lod: bool = True) -> 
      stroke-width="14" stroke-linejoin="round" stroke-linecap="round">
     <polyline points="54,214 256,336 458,214"/>
     <path d="M 57 214 V 477 H 455 V 214"/>
+  </g>
+
+  <!-- 6. Winter Snowflake Seal on the Lower Green Envelope Flap -->
+  <g class="lod-large-only">
+    <g transform="translate(256 412) scale(0.45) translate(-256 -178)" opacity="0.94">
+      <use href="#snowflake" stroke="#ECFDF5"/>
+    </g>
+  </g>
+  <g class="lod-medium-only">
+    <g transform="translate(256 412) scale(0.48) translate(-256 -178)" opacity="0.96">
+      <use href="#snowflake" stroke="#ECFDF5"/>
+    </g>
   </g>
 </svg>
 """
@@ -229,20 +274,25 @@ def main() -> None:
     args = parser.parse_args()
 
     svg_out = ROOT_DIR / "favicon.svg"
-    svg_markup = build_svg_markup(bird_visible=True, responsive_lod=True)
+    svg_markup = build_svg_markup(lod="responsive")
     svg_out.write_text(svg_markup, encoding="utf-8")
     print(f"Wrote {svg_out} ({len(svg_markup) / 1024:.1f} KB)")
 
     if args.rasterize:
-        bird_1024 = rasterize_svg_via_agent_browser(
-            build_svg_markup(bird_visible=True, responsive_lod=False),
+        large_1024 = rasterize_svg_via_agent_browser(
+            build_svg_markup(lod="large"),
             "build-favicons-large",
         )
-        bird_1024.resize((512, 512), Image.Resampling.LANCZOS).save(ROOT_DIR / "icon-512.png")
-        bird_1024.resize((180, 180), Image.Resampling.LANCZOS).save(ROOT_DIR / "apple-touch-icon.png")
+        large_1024.resize((512, 512), Image.Resampling.LANCZOS).save(ROOT_DIR / "icon-512.png")
+
+        medium_1024 = rasterize_svg_via_agent_browser(
+            build_svg_markup(lod="medium"),
+            "build-favicons-medium",
+        )
+        medium_1024.resize((180, 180), Image.Resampling.LANCZOS).save(ROOT_DIR / "apple-touch-icon.png")
 
         snow_1024 = rasterize_svg_via_agent_browser(
-            build_svg_markup(bird_visible=False, responsive_lod=False),
+            build_svg_markup(lod="small"),
             "build-favicons-small",
         )
         snow_1024.resize((48, 48), Image.Resampling.LANCZOS).save(
