@@ -6208,20 +6208,22 @@ function extractTelegramStartParam() {
   return null;
 }
 
+function parseColorSchemeFromBgHex(rawHex) {
+  const hex = String(rawHex || "").replace("#", "").trim();
+  if (hex.length !== 6) return null;
+  const r = parseInt(hex.slice(0, 2), 16);
+  const g = parseInt(hex.slice(2, 4), 16);
+  const b = parseInt(hex.slice(4, 6), 16);
+  if (!isFinite(r) || !isFinite(g) || !isFinite(b)) return null;
+  return (0.299 * r + 0.587 * g + 0.114 * b) < 128 ? "dark" : "light";
+}
+
 function parseTelegramHashColorScheme() {
   const rawTheme = rawHashParams.get("tgWebAppThemeParams");
   if (!rawTheme) return null;
   try {
     const obj = JSON.parse(rawTheme);
-    const hex = String(obj && obj.bg_color || "").replace("#", "");
-    if (hex.length === 6) {
-      const r = parseInt(hex.slice(0, 2), 16);
-      const g = parseInt(hex.slice(2, 4), 16);
-      const b = parseInt(hex.slice(4, 6), 16);
-      if (isFinite(r) && isFinite(g) && isFinite(b)) {
-        return (0.299 * r + 0.587 * g + 0.114 * b) < 128 ? "dark" : "light";
-      }
-    }
+    return parseColorSchemeFromBgHex(obj && obj.bg_color);
   } catch (_) {}
   return null;
 }
@@ -6237,6 +6239,83 @@ const isTelegramMiniApp = Boolean(
     (window.Telegram.WebApp.platform && window.Telegram.WebApp.platform !== "unknown")
   ))
 );
+
+// Zero-CDN native Telegram WebView bridge (zero requests to telegram.org so blocked/slow networks never hang)
+let tgLiveColorScheme = parseTelegramHashColorScheme();
+let tgFullscreenActive = false;
+
+function postTelegramEvent(eventType, eventData) {
+  if (!isTelegramMiniApp) return false;
+  const hasData = eventData !== undefined && eventData !== null;
+  const dataStr = hasData ? JSON.stringify(eventData) : "";
+  try {
+    if (window.TelegramWebviewProxy && typeof window.TelegramWebviewProxy.postEvent === "function") {
+      window.TelegramWebviewProxy.postEvent(eventType, dataStr);
+      return true;
+    }
+  } catch (_) {}
+  try {
+    if (window.external && typeof window.external.notify === "function") {
+      window.external.notify(JSON.stringify({ eventType, eventData: hasData ? eventData : "" }));
+      return true;
+    }
+  } catch (_) {}
+  try {
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage(JSON.stringify({ eventType, eventData: hasData ? eventData : "" }), "*");
+      return true;
+    }
+  } catch (_) {}
+  return false;
+}
+
+function handleTelegramReceiveEvent(eventType, eventData) {
+  let payload = eventData;
+  if (typeof payload === "string" && payload) {
+    try { payload = JSON.parse(payload); } catch (_) {}
+  }
+  if (eventType === "theme_changed") {
+    const tp = payload && (payload.theme_params || payload);
+    const nextScheme = parseColorSchemeFromBgHex(tp && tp.bg_color);
+    if (nextScheme) {
+      tgLiveColorScheme = nextScheme;
+      if (typeof handleSystemColorSchemeChange === "function") handleSystemColorSchemeChange();
+    }
+  } else if (eventType === "fullscreen_changed") {
+    tgFullscreenActive = Boolean(payload && payload.is_fullscreen);
+    if (typeof updateFullscreenUi === "function") updateFullscreenUi();
+  } else if (eventType === "fullscreen_failed") {
+    if (!payload || payload.error !== "ALREADY_FULLSCREEN") {
+      tgFullscreenActive = false;
+      if (typeof updateFullscreenUi === "function") updateFullscreenUi();
+    }
+  }
+}
+
+if (isTelegramMiniApp) {
+  window.Telegram = window.Telegram || {};
+  window.Telegram.WebView = window.Telegram.WebView || {};
+  const prevReceive = window.Telegram.WebView.receiveEvent;
+  window.Telegram.WebView.receiveEvent = (eventType, eventData) => {
+    if (typeof prevReceive === "function") {
+      try { prevReceive(eventType, eventData); } catch (_) {}
+    }
+    handleTelegramReceiveEvent(eventType, eventData);
+  };
+  window.TelegramGameProxy = window.TelegramGameProxy || {};
+  window.TelegramGameProxy.receiveEvent = window.Telegram.WebView.receiveEvent;
+  window.TelegramGameProxy_receiveEvent = window.Telegram.WebView.receiveEvent;
+  window.addEventListener("message", (evt) => {
+    if (!evt || typeof evt.data !== "string") return;
+    try {
+      const msg = JSON.parse(evt.data);
+      if (msg && msg.eventType) handleTelegramReceiveEvent(msg.eventType, msg.eventData);
+    } catch (_) {}
+  });
+  // Signal readiness and expand synchronously on boot so Telegram dismisses its native loading placeholder immediately
+  postTelegramEvent("web_app_ready");
+  postTelegramEvent("web_app_expand");
+}
 
 const rawCardToken = rawQueryParams.get("card") || extractTelegramStartParam();
 const initialCardPayload = decodeCardStateToken(rawCardToken);
@@ -6440,9 +6519,9 @@ function resolveEffectiveMode(pref) {
   if (pref === "day" || pref === "night") return pref;
   if (isTelegramMiniApp) {
     const tg = window.Telegram && window.Telegram.WebApp;
-    const tgScheme = (tg && (tg.colorScheme === "dark" || tg.colorScheme === "light"))
-      ? tg.colorScheme
-      : parseTelegramHashColorScheme();
+    const tgScheme = tgLiveColorScheme || (
+      tg && (tg.colorScheme === "dark" || tg.colorScheme === "light") ? tg.colorScheme : null
+    );
     if (tgScheme === "dark") return "night";
     if (tgScheme === "light") return "day";
   }
@@ -6482,15 +6561,9 @@ let currentMode = resolveEffectiveMode(modePreference);
 
 function syncTelegramChromeColors(isNight) {
   if (!isTelegramMiniApp) return;
-  const tg = window.Telegram && window.Telegram.WebApp;
-  if (!tg) return;
   const chromeHex = isNight ? "#0b1420" : "#e8f3fb";
-  try {
-    if (typeof tg.setHeaderColor === "function") tg.setHeaderColor(chromeHex);
-  } catch (_) {}
-  try {
-    if (typeof tg.setBackgroundColor === "function") tg.setBackgroundColor(chromeHex);
-  } catch (_) {}
+  postTelegramEvent("web_app_set_header_color", { color: chromeHex });
+  postTelegramEvent("web_app_set_background_color", { color: chromeHex });
 }
 
 // Synchronize Tailwind control panel light/dark theme with Day / Night / System Automatic mode (Ticket #33)
@@ -9303,64 +9376,20 @@ function buildTelegramMiniAppShareUrl() {
 function shareInTelegramMiniApp() {
   syncUrlParamsOnly(false);
   const targetUrl = buildTelegramMiniAppShareUrl() || buildFullShareUrl();
-  const tgShareUrl = "https://t.me/share/url?url=" + encodeURIComponent(targetUrl);
-  const tg = window.Telegram && window.Telegram.WebApp;
-  if (tg && typeof tg.openTelegramLink === "function") {
-    try {
-      tg.openTelegramLink(tgShareUrl);
-      return targetUrl;
-    } catch (_) {}
+  const sharePath = "/share/url?url=" + encodeURIComponent(targetUrl);
+  if (postTelegramEvent("web_app_open_tg_link", { path_full: sharePath })) {
+    return targetUrl;
   }
   return copyShareUrlToClipboard(targetUrl);
 }
 
 function openCardInExternalBrowser() {
   const webUrl = buildFullShareUrl();
-  const tg = window.Telegram && window.Telegram.WebApp;
-  if (tg && typeof tg.openLink === "function") {
-    try {
-      tg.openLink(webUrl);
-      return;
-    } catch (_) {}
+  if (postTelegramEvent("web_app_open_link", { url: webUrl })) {
+    return;
   }
   window.open(webUrl, "_blank", "noopener,noreferrer");
 }
-
-function initTelegramWebAppRuntime(tg) {
-  if (!tg || tg.__winterCardInited) return;
-  tg.__winterCardInited = true;
-  try { if (typeof tg.ready === "function") tg.ready(); } catch (_) {}
-  try { if (typeof tg.expand === "function") tg.expand(); } catch (_) {}
-  syncTelegramChromeColors(currentMode === "night");
-  try {
-    if (typeof tg.onEvent === "function") {
-      tg.onEvent("themeChanged", handleSystemColorSchemeChange);
-    }
-  } catch (_) {}
-  if (modePreference === "automatic") {
-    handleSystemColorSchemeChange();
-  }
-}
-
-// Conditionally load the official Telegram WebApp SDK only inside Telegram Mini App contexts
-// so regular web browsers and file:// opens make zero external network requests.
-function loadTelegramWebAppSdkIfNeeded() {
-  if (!isTelegramMiniApp) return;
-  if (window.Telegram && window.Telegram.WebApp) {
-    initTelegramWebAppRuntime(window.Telegram.WebApp);
-    return;
-  }
-  const s = document.createElement("script");
-  s.src = "https://telegram.org/js/telegram-web-app.js";
-  s.async = true;
-  s.onload = () => {
-    if (window.Telegram && window.Telegram.WebApp) {
-      initTelegramWebAppRuntime(window.Telegram.WebApp);
-    }
-  };
-  document.head.appendChild(s);
-}
-loadTelegramWebAppSdkIfNeeded();
 
 let shareToastTimer = null;
 function showShareCopiedFeedback(msgText) {
@@ -10005,6 +10034,7 @@ function getFullscreenElement() {
   return document.fullscreenElement || document.webkitFullscreenElement || null;
 }
 function isFullscreenSupported() {
+  if (isTelegramMiniApp) return true;
   return !!(
     document.fullscreenEnabled ||
     document.webkitFullscreenEnabled ||
@@ -10013,13 +10043,17 @@ function isFullscreenSupported() {
   );
 }
 function updateFullscreenUi() {
-  const active = !!getFullscreenElement();
+  const active = Boolean(getFullscreenElement() || (isTelegramMiniApp && tgFullscreenActive));
   if (miniIconFsEnter) miniIconFsEnter.style.display = active ? "none" : "block";
   if (miniIconFsExit) miniIconFsExit.style.display = active ? "block" : "none";
   scheduleResolutionCheck();
 }
 function toggleStageFullscreen() {
   if (!isFullscreenSupported()) return;
+  if (isTelegramMiniApp) {
+    postTelegramEvent(tgFullscreenActive ? "web_app_exit_fullscreen" : "web_app_request_fullscreen");
+    return;
+  }
   const fsEl = getFullscreenElement();
   if (!fsEl) {
     const root = document.documentElement;
